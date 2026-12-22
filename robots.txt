@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://ryanyu95.github.io/lsymusic-site/sitemap.xml
