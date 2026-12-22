@@ -976,20 +976,181 @@ select {
   text-align: center;
   box-shadow: var(--shadow-sm);
   border: 1px solid rgba(225, 230, 233, 0.8);
+  cursor: pointer;
+  width: 100%;
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+
+.teacher-card:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-md);
+  border-color: var(--teal);
+}
+
+.teacher-card:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 2px;
 }
 
 .teacher-avatar {
-  width: 68px;
-  height: 68px;
+  width: 82px;
+  height: 82px;
   margin: 0 auto 12px;
   border-radius: 50%;
   display: grid;
   place-items: center;
-  font-size: 1.25rem;
+  font-size: 1.3rem;
   font-weight: 700;
   color: #fff;
   background: var(--teal);
   box-shadow: 0 4px 10px rgba(0, 139, 163, 0.2);
+  overflow: hidden;
+  border: 3px solid #fff;
+}
+
+.teacher-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 20%;
+  display: block;
+}
+
+.teacher-more {
+  display: inline-block;
+  margin-top: 8px;
+  font-size: 0.78rem;
+  color: var(--teal);
+  font-weight: 600;
+}
+
+/* ========== Teacher Detail Modal ========== */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  background: rgba(25, 32, 36, 0.56);
+  backdrop-filter: blur(3px);
+  display: grid;
+  place-items: center;
+  padding: 20px;
+}
+
+.modal-backdrop[hidden] {
+  display: none;
+}
+
+.modal-card {
+  position: relative;
+  width: min(560px, 100%);
+  max-height: 88vh;
+  overflow-y: auto;
+  background: var(--surface);
+  border-radius: var(--radius-lg);
+  padding: 28px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.24);
+  border-top: 5px solid var(--teal);
+}
+
+.modal-close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: #fff;
+  color: var(--text-main);
+  font-size: 1.35rem;
+  line-height: 1;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+
+.modal-close:hover {
+  background: var(--bg-page);
+  color: var(--coral);
+}
+
+.modal-head {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--border);
+}
+
+.modal-avatar {
+  width: 92px;
+  height: 92px;
+  border-radius: 50%;
+  overflow: hidden;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  font-size: 1.6rem;
+  font-weight: 700;
+  color: #fff;
+  background: var(--teal);
+  border: 3px solid var(--teal-soft);
+}
+
+.modal-avatar[data-category="dance"] {
+  background: var(--coral);
+}
+
+.modal-avatar[data-category="lego"] {
+  background: var(--gold);
+}
+
+.modal-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 20%;
+}
+
+.modal-head h3 {
+  margin: 6px 0 4px;
+  font-size: 1.35rem;
+}
+
+.modal-role {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.92rem;
+}
+
+.modal-body {
+  padding: 18px 0 22px;
+  display: grid;
+  gap: 14px;
+}
+
+.modal-row {
+  display: grid;
+  gap: 4px;
+}
+
+.modal-label {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--teal-dark);
+}
+
+.modal-row p {
+  margin: 0;
+  font-size: 0.95rem;
+  color: var(--text-main);
+  line-height: 1.65;
+}
+
+.modal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
 }
 
 .teacher-avatar[data-category="dance"] {

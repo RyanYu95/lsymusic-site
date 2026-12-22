@@ -569,6 +569,41 @@
     </div>
   </footer>
 
+  <!-- 師資詳細介紹彈窗 -->
+  <div class="modal-backdrop" id="teacherModal" role="dialog" aria-modal="true" aria-labelledby="teacherModalName" hidden>
+    <div class="modal-card">
+      <button type="button" class="modal-close" id="teacherModalClose" aria-label="關閉師資介紹">×</button>
+      <div class="modal-head">
+        <div class="modal-avatar" id="teacherModalAvatar"></div>
+        <div>
+          <span class="badge" id="teacherModalCategory"></span>
+          <h3 id="teacherModalName"></h3>
+          <p class="modal-role" id="teacherModalRole"></p>
+        </div>
+      </div>
+      <div class="modal-body">
+        <div class="modal-row">
+          <span class="modal-label">學歷／背景</span>
+          <p id="teacherModalEducation"></p>
+        </div>
+        <div class="modal-row">
+          <span class="modal-label">授課項目</span>
+          <p id="teacherModalSubjects"></p>
+        </div>
+        <div class="modal-row">
+          <span class="modal-label">老師介紹</span>
+          <p id="teacherModalBio"></p>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-coral" id="teacherModalBookBtn">預約試聽相關課程</button>
+        <a href="#" class="btn btn-outline-teal" id="teacherModalOriginLink" target="_blank" rel="noopener noreferrer">
+          查看原站頁面 ↗
+        </a>
+      </div>
+    </div>
+  </div>
+
   <!-- 回到頂部按鈕（位置精簡不遮擋內容） -->
   <button type="button" class="back-to-top" id="backToTop" aria-label="回到頂部">↑</button>
 

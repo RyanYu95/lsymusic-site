@@ -87,9 +87,7 @@
           remoteStatus: "sent",
           errorMessage: "",
           meta: {
-            parentEmailSent: Boolean(result.parentEmailSent),
-            smsSent: Boolean(result.smsSent),
-            smsNote: result.smsNote || ""
+            parentEmailSent: Boolean(result.parentEmailSent)
           }
         };
       }
@@ -232,6 +230,31 @@
     });
   }
 
+  const TEACHER_CATEGORY_LABELS = {
+    music: { label: "音樂師資", badgeClass: "badge-teal" },
+    dance: { label: "舞蹈師資", badgeClass: "badge-gold" },
+    lego: { label: "積木樂高師資", badgeClass: "badge-gold" }
+  };
+
+  function buildAvatarContent(t) {
+    if (t.avatar) {
+      return `<img src="${escapeHtml(t.avatar)}" alt="${escapeHtml(t.name)}" loading="lazy" />`;
+    }
+    return escapeHtml(t.initials);
+  }
+
+  function wireAvatarFallbacks(root) {
+    root.querySelectorAll(".teacher-avatar img, .modal-avatar img").forEach((img) => {
+      img.addEventListener("error", () => {
+        const parent = img.parentElement;
+        if (!parent) return;
+        const fallback = parent.dataset.initials || "";
+        img.remove();
+        parent.textContent = fallback;
+      });
+    });
+  }
+
   function renderTeachers() {
     const grid = document.getElementById("teacherGrid");
     if (!grid) return;
@@ -243,15 +266,113 @@
     grid.innerHTML = filtered
       .map(
         (t) => `
-        <article class="teacher-card">
-          <div class="teacher-avatar" data-category="${escapeHtml(t.category)}" aria-hidden="true">
-            ${escapeHtml(t.initials)}
+        <button
+          type="button"
+          class="teacher-card"
+          data-teacher-id="${escapeHtml(t.id)}"
+          aria-label="查看 ${escapeHtml(t.name)} 的詳細介紹"
+        >
+          <div
+            class="teacher-avatar"
+            data-category="${escapeHtml(t.category)}"
+            data-initials="${escapeHtml(t.initials)}"
+          >
+            ${buildAvatarContent(t)}
           </div>
           <h3>${escapeHtml(t.name)}</h3>
           <p>${escapeHtml(t.role)}</p>
-        </article>`
+          <span class="teacher-more">查看介紹 ›</span>
+        </button>`
       )
       .join("");
+
+    wireAvatarFallbacks(grid);
+
+    grid.querySelectorAll("[data-teacher-id]").forEach((btn) => {
+      btn.addEventListener("click", () => openTeacherModal(btn.dataset.teacherId));
+    });
+  }
+
+  /* ========== 師資詳細介紹彈窗 ========== */
+  let currentModalTeacher = null;
+
+  function openTeacherModal(teacherId) {
+    const teacher = data.teachers.find((t) => t.id === teacherId);
+    const modal = document.getElementById("teacherModal");
+    if (!teacher || !modal) return;
+
+    currentModalTeacher = teacher;
+    const avatarEl = document.getElementById("teacherModalAvatar");
+    const catEl = document.getElementById("teacherModalCategory");
+    const nameEl = document.getElementById("teacherModalName");
+    const roleEl = document.getElementById("teacherModalRole");
+    const eduEl = document.getElementById("teacherModalEducation");
+    const subEl = document.getElementById("teacherModalSubjects");
+    const bioEl = document.getElementById("teacherModalBio");
+    const originEl = document.getElementById("teacherModalOriginLink");
+    const catMeta = TEACHER_CATEGORY_LABELS[teacher.category] || {
+      label: "專業師資",
+      badgeClass: "badge-teal"
+    };
+
+    if (avatarEl) {
+      avatarEl.dataset.category = teacher.category;
+      avatarEl.dataset.initials = teacher.initials;
+      avatarEl.innerHTML = buildAvatarContent(teacher);
+      wireAvatarFallbacks(modal);
+    }
+    if (catEl) {
+      catEl.className = `badge ${catMeta.badgeClass}`;
+      catEl.textContent = catMeta.label;
+    }
+    if (nameEl) nameEl.textContent = teacher.name;
+    if (roleEl) roleEl.textContent = teacher.role;
+    if (eduEl) eduEl.textContent = teacher.education || "專業師資背景";
+    if (subEl) subEl.textContent = teacher.subjects || teacher.role;
+    if (bioEl) bioEl.textContent = teacher.bio || "詳細經歷歡迎洽詢教室。";
+    if (originEl) {
+      originEl.href = `https://lsymusic.topschool.tw/Intro/Teachers?teacherId=${encodeURIComponent(
+        teacher.id
+      )}`;
+    }
+
+    modal.hidden = false;
+    document.body.style.overflow = "hidden";
+    document.getElementById("teacherModalClose")?.focus();
+  }
+
+  function closeTeacherModal() {
+    const modal = document.getElementById("teacherModal");
+    if (!modal || modal.hidden) return;
+    modal.hidden = true;
+    document.body.style.overflow = "";
+    currentModalTeacher = null;
+  }
+
+  function setupTeacherModal() {
+    const modal = document.getElementById("teacherModal");
+    if (!modal) return;
+
+    document.getElementById("teacherModalClose")?.addEventListener("click", closeTeacherModal);
+    modal.addEventListener("click", (e) => {
+      if (e.target === modal) closeTeacherModal();
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") closeTeacherModal();
+    });
+
+    document.getElementById("teacherModalBookBtn")?.addEventListener("click", () => {
+      const courseName = currentModalTeacher?.bookCourse || "";
+      closeTeacherModal();
+      showBookingFormView();
+      const select = document.getElementById("course");
+      if (select && courseName) {
+        select.value = courseName;
+        clearFieldError("course");
+      }
+      document.getElementById("booking")?.scrollIntoView({ behavior: "smooth" });
+      setTimeout(() => document.getElementById("bookingDate")?.focus(), 450);
+    });
   }
 
   /* ========== 渲染：最新消息、相簿與影片 ========== */
@@ -433,10 +554,7 @@
       syncEl.hidden = false;
       syncEl.dataset.status = remoteStatus;
       if (remoteStatus === "sent") {
-        const extras = [];
-        if (meta.parentEmailSent) extras.push("已寄送家長確認信");
-        if (meta.smsSent) extras.push("已發送家長簡訊");
-        const suffix = extras.length > 0 ? `，並${extras.join("、")}` : "";
+        const suffix = meta.parentEmailSent ? "，並已寄送家長確認信" : "";
         syncEl.textContent = `✓ 已同步寄送通知信至店家 Gmail、標記於 Google 行事曆${suffix}！`;
       } else if (remoteStatus === "error") {
         syncEl.textContent = `⚠ 本機已紀錄預約，但 Gmail／行事曆同步失敗（${errorMessage}）。請確認部署網址或直接來電 04-25221629。`;
@@ -633,6 +751,7 @@
   renderCourses();
   renderTeacherFilters();
   renderTeachers();
+  setupTeacherModal();
   renderActivities();
   populateBookingSelects();
   setupBookingForm();
