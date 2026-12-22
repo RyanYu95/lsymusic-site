@@ -1,0 +1,641 @@
+/* 林欣怡音樂創藝 — 前端互動邏輯（課程/師資篩選、11 欄位預約試聽表單驗證與本機紀錄） */
+
+(function () {
+  "use strict";
+
+  const STORAGE_KEY = "lsymusic_trial_bookings_v1";
+  const data = window.SITE_DATA;
+
+  const SPACE_ICONS = {
+    piano: "🎹",
+    drum: "🥁",
+    dance: "💃",
+    blocks: "🧱"
+  };
+
+  /* ========== 工具函式 ========== */
+  function escapeHtml(value) {
+    return String(value ?? "")
+      .replaceAll("&", "&amp;")
+      .replaceAll("<", "&lt;")
+      .replaceAll(">", "&gt;")
+      .replaceAll('"', "&quot;")
+      .replaceAll("'", "&#39;");
+  }
+
+  function getTodayISO() {
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = String(now.getMonth() + 1).padStart(2, "0");
+    const d = String(now.getDate()).padStart(2, "0");
+    return `${y}-${m}-${d}`;
+  }
+
+  function generateRefId() {
+    const stamp = Date.now().toString(36).toUpperCase().slice(-5);
+    const rand = Math.random().toString(36).toUpperCase().slice(2, 5);
+    return `LSY-${stamp}${rand}`;
+  }
+
+  function loadBookings() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      return raw ? JSON.parse(raw) : [];
+    } catch {
+      return [];
+    }
+  }
+
+  function saveBookings(list) {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+  }
+
+  /**
+   * 預約提交函式
+   * - 必定儲存一份紀錄至瀏覽器 localStorage
+   * - 若已在 data.js 設定 bookingEndpoint（Google Apps Script 部署網址），
+   *   會自動以 POST 送出，由後端寄送店家 Gmail 並標記於 Google 行事曆。
+   */
+  async function submitBooking(payload) {
+    const record = {
+      refId: generateRefId(),
+      createdAt: new Date().toLocaleString("zh-TW", { hour12: false }),
+      ...payload
+    };
+
+    const existing = loadBookings();
+    existing.unshift(record);
+    saveBookings(existing);
+
+    const endpoint = (data.bookingEndpoint || "").trim();
+    if (!endpoint) {
+      return { record, remoteStatus: "demo", errorMessage: "" };
+    }
+
+    try {
+      // 使用 text/plain 避免觸發 Google Apps Script 不支援的 CORS preflight OPTIONS 請求
+      const res = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(record)
+      });
+
+      const result = await res.json();
+      if (result && result.ok) {
+        return {
+          record,
+          remoteStatus: "sent",
+          errorMessage: "",
+          meta: {
+            parentEmailSent: Boolean(result.parentEmailSent),
+            smsSent: Boolean(result.smsSent),
+            smsNote: result.smsNote || ""
+          }
+        };
+      }
+      return {
+        record,
+        remoteStatus: "error",
+        errorMessage: (result && result.error) || "後端回應異常",
+        meta: {}
+      };
+    } catch (err) {
+      return {
+        record,
+        remoteStatus: "error",
+        errorMessage: err && err.message ? err.message : "無法連線至預約通知服務",
+        meta: {}
+      };
+    }
+  }
+
+  /* ========== 渲染：教室環境 ========== */
+  function renderSpaces() {
+    const el = document.getElementById("spaceGrid");
+    if (!el) return;
+    el.innerHTML = data.spaces
+      .map(
+        (space) => `
+        <article class="space-card">
+          <div class="space-icon" aria-hidden="true">${SPACE_ICONS[space.icon] || "♪"}</div>
+          <h4>${escapeHtml(space.title)}</h4>
+          <p>${escapeHtml(space.desc)}</p>
+        </article>`
+      )
+      .join("");
+  }
+
+  /* ========== 渲染：課程篩選與卡片 ========== */
+  let activeCourseCategory = "all";
+
+  function renderCourseFilters() {
+    const bar = document.getElementById("courseFilters");
+    if (!bar) return;
+    bar.innerHTML = data.courseCategories
+      .map(
+        (cat) => `
+        <button
+          type="button"
+          class="filter-btn ${cat.id === activeCourseCategory ? "active" : ""}"
+          data-category="${escapeHtml(cat.id)}"
+          role="tab"
+          aria-selected="${cat.id === activeCourseCategory}"
+        >
+          ${escapeHtml(cat.label)}
+        </button>`
+      )
+      .join("");
+
+    bar.querySelectorAll(".filter-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        activeCourseCategory = btn.dataset.category;
+        renderCourseFilters();
+        renderCourses();
+      });
+    });
+  }
+
+  function renderCourses() {
+    const grid = document.getElementById("courseGrid");
+    if (!grid) return;
+    const filtered =
+      activeCourseCategory === "all"
+        ? data.courses
+        : data.courses.filter((c) => c.category === activeCourseCategory);
+
+    grid.innerHTML = filtered
+      .map(
+        (course) => `
+        <article class="course-card">
+          <div class="course-top">
+            <span class="badge ${course.category === "music" ? "badge-teal" : "badge-gold"}">
+              ${escapeHtml(course.categoryLabel)}
+            </span>
+            <span class="course-format">${escapeHtml(course.format)}</span>
+          </div>
+          <h3>${escapeHtml(course.name)}</h3>
+          <div class="course-target">適合對象：${escapeHtml(course.target)}</div>
+          <p class="course-desc">${escapeHtml(course.desc)}</p>
+          <button
+            type="button"
+            class="btn btn-outline-teal btn-sm"
+            data-book-course="${escapeHtml(course.name)}"
+          >
+            預約此課程
+          </button>
+        </article>`
+      )
+      .join("");
+
+    grid.querySelectorAll("[data-book-course]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const courseName = btn.dataset.bookCourse;
+        const select = document.getElementById("course");
+        showBookingFormView();
+        if (select) {
+          select.value = courseName;
+          clearFieldError("course");
+        }
+        document.getElementById("booking")?.scrollIntoView({ behavior: "smooth" });
+        setTimeout(() => document.getElementById("bookingDate")?.focus(), 450);
+      });
+    });
+  }
+
+  /* ========== 渲染：師資篩選與卡片 ========== */
+  let activeTeacherCategory = "all";
+
+  function renderTeacherFilters() {
+    const bar = document.getElementById("teacherFilters");
+    if (!bar) return;
+    bar.innerHTML = data.teacherCategories
+      .map(
+        (cat) => `
+        <button
+          type="button"
+          class="filter-btn ${cat.id === activeTeacherCategory ? "active" : ""}"
+          data-category="${escapeHtml(cat.id)}"
+          role="tab"
+          aria-selected="${cat.id === activeTeacherCategory}"
+        >
+          ${escapeHtml(cat.label)}
+        </button>`
+      )
+      .join("");
+
+    bar.querySelectorAll(".filter-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        activeTeacherCategory = btn.dataset.category;
+        renderTeacherFilters();
+        renderTeachers();
+      });
+    });
+  }
+
+  function renderTeachers() {
+    const grid = document.getElementById("teacherGrid");
+    if (!grid) return;
+    const filtered =
+      activeTeacherCategory === "all"
+        ? data.teachers
+        : data.teachers.filter((t) => t.category === activeTeacherCategory);
+
+    grid.innerHTML = filtered
+      .map(
+        (t) => `
+        <article class="teacher-card">
+          <div class="teacher-avatar" data-category="${escapeHtml(t.category)}" aria-hidden="true">
+            ${escapeHtml(t.initials)}
+          </div>
+          <h3>${escapeHtml(t.name)}</h3>
+          <p>${escapeHtml(t.role)}</p>
+        </article>`
+      )
+      .join("");
+  }
+
+  /* ========== 渲染：最新消息、相簿與影片 ========== */
+  function renderActivities() {
+    const newsList = document.getElementById("newsList");
+    if (newsList) {
+      newsList.innerHTML = data.news
+        .map(
+          (item) => `
+          <li class="news-item">
+            <div class="news-meta">
+              <span class="news-tag">${escapeHtml(item.tag)}</span>
+              <time>${escapeHtml(item.date)}</time>
+            </div>
+            <a href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer">
+              ${escapeHtml(item.title)}
+            </a>
+            <p>${escapeHtml(item.summary)}</p>
+          </li>`
+        )
+        .join("");
+    }
+
+    const albumGrid = document.getElementById("albumGrid");
+    if (albumGrid) {
+      albumGrid.innerHTML = data.albums
+        .map(
+          (album) => `
+          <a
+            class="album-item"
+            data-theme="${escapeHtml(album.theme)}"
+            href="${escapeHtml(album.url)}"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <span>${escapeHtml(album.date)}・${escapeHtml(album.count)}</span>
+            <strong>${escapeHtml(album.title)}</strong>
+          </a>`
+        )
+        .join("");
+    }
+
+    const videoGrid = document.getElementById("videoGrid");
+    if (videoGrid) {
+      videoGrid.innerHTML = data.videos
+        .map(
+          (video) => `
+          <a
+            class="video-item"
+            href="https://lsymusic.topschool.tw/Activity/Videos"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <span class="video-play" aria-hidden="true">▶</span>
+            <div>
+              <strong>${escapeHtml(video.title)}</strong>
+              <span>${escapeHtml(video.label)}</span>
+            </div>
+          </a>`
+        )
+        .join("");
+    }
+  }
+
+  /* ========== 初始化預約試聽表單 ========== */
+  function populateBookingSelects() {
+    const courseSelect = document.getElementById("course");
+    if (courseSelect) {
+      const groups = data.courseCategories.filter((c) => c.id !== "all");
+      groups.forEach((group) => {
+        const optgroup = document.createElement("optgroup");
+        optgroup.label = group.label;
+        data.courses
+          .filter((c) => c.category === group.id)
+          .forEach((course) => {
+            const opt = document.createElement("option");
+            opt.value = course.name;
+            opt.textContent = `${course.name}（${course.target}）`;
+            optgroup.appendChild(opt);
+          });
+        courseSelect.appendChild(optgroup);
+      });
+    }
+
+    const timeSelect = document.getElementById("bookingTime");
+    if (timeSelect) {
+      data.timeSlots.forEach((slot) => {
+        const opt = document.createElement("option");
+        opt.value = slot;
+        opt.textContent = slot;
+        timeSelect.appendChild(opt);
+      });
+    }
+
+    const today = getTodayISO();
+    const bookingDate = document.getElementById("bookingDate");
+    const birthDate = document.getElementById("birthDate");
+    if (bookingDate) bookingDate.min = today;
+    if (birthDate) birthDate.max = today;
+  }
+
+  function setFieldError(name, message) {
+    const field = document.getElementById(name)?.closest(".field");
+    const errEl = document.querySelector(`[data-error-for="${name}"]`);
+    if (field) field.classList.add("has-error");
+    if (errEl) errEl.textContent = message;
+  }
+
+  function clearFieldError(name) {
+    const field = document.getElementById(name)?.closest(".field");
+    const errEl = document.querySelector(`[data-error-for="${name}"]`);
+    if (field) field.classList.remove("has-error");
+    if (errEl) errEl.textContent = "";
+  }
+
+  function clearAllErrors() {
+    document.querySelectorAll(".field.has-error").forEach((el) => el.classList.remove("has-error"));
+    document.querySelectorAll(".field-error").forEach((el) => (el.textContent = ""));
+  }
+
+  function validateForm(values) {
+    const errors = {};
+    const today = getTodayISO();
+
+    if (!values.course) errors.course = "請選擇想要試聽的課程";
+    if (!values.bookingDate) {
+      errors.bookingDate = "請選擇預約日期";
+    } else if (values.bookingDate < today) {
+      errors.bookingDate = "預約日期不可早於今天";
+    }
+    if (!values.bookingTime) errors.bookingTime = "請選擇預約時間";
+    if (!values.parentName) errors.parentName = "請填寫家長姓名";
+
+    const phoneDigits = values.phone.replace(/[^\d]/g, "");
+    if (!values.phone) {
+      errors.phone = "請填寫連絡電話";
+    } else if (phoneDigits.length < 8 || phoneDigits.length > 11) {
+      errors.phone = "請輸入正確的台灣手機或市話號碼";
+    }
+
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!values.email) {
+      errors.email = "請填寫電子郵件";
+    } else if (!emailRegex.test(values.email)) {
+      errors.email = "電子郵件格式不正確";
+    }
+
+    if (!values.address) errors.address = "請填寫聯絡地址";
+    if (!values.studentName) errors.studentName = "請填寫學生姓名";
+    if (!values.studentGender) errors.studentGender = "請選擇學生性別";
+
+    if (!values.birthDate) {
+      errors.birthDate = "請選擇出生日期";
+    } else if (values.birthDate > today) {
+      errors.birthDate = "出生日期不可晚於今天";
+    }
+
+    if (!values.schoolName) errors.schoolName = "請填寫學校名稱（未就學請填「無」）";
+
+    return errors;
+  }
+
+  function showBookingFormView() {
+    const form = document.getElementById("bookingForm");
+    const success = document.getElementById("bookingSuccess");
+    if (form) form.hidden = false;
+    if (success) success.hidden = true;
+  }
+
+  function showBookingSuccess(record, remoteStatus, errorMessage, meta = {}) {
+    const form = document.getElementById("bookingForm");
+    const success = document.getElementById("bookingSuccess");
+    const refEl = document.getElementById("successRefId");
+    const syncEl = document.getElementById("bookingSyncStatus");
+    const summaryEl = document.getElementById("bookingSummary");
+
+    if (refEl) refEl.textContent = record.refId;
+    if (syncEl) {
+      syncEl.hidden = false;
+      syncEl.dataset.status = remoteStatus;
+      if (remoteStatus === "sent") {
+        const extras = [];
+        if (meta.parentEmailSent) extras.push("已寄送家長確認信");
+        if (meta.smsSent) extras.push("已發送家長簡訊");
+        const suffix = extras.length > 0 ? `，並${extras.join("、")}` : "";
+        syncEl.textContent = `✓ 已同步寄送通知信至店家 Gmail、標記於 Google 行事曆${suffix}！`;
+      } else if (remoteStatus === "error") {
+        syncEl.textContent = `⚠ 本機已紀錄預約，但 Gmail／行事曆同步失敗（${errorMessage}）。請確認部署網址或直接來電 04-25221629。`;
+      } else {
+        syncEl.textContent =
+          "ℹ 目前尚未填入 Google Apps Script 網址（展示模式）。完成 google-apps-script/README.md 設定後，送出即會自動寄信給店家 Gmail 並標記 Google 行事曆。";
+      }
+    }
+    if (summaryEl) {
+      const rows = [
+        ["想要試聽課程", record.course],
+        ["預約日期與時間", `${record.bookingDate} ${record.bookingTime}`],
+        ["家長姓名", record.parentName],
+        ["連絡電話", record.phone],
+        ["電子郵件", record.email],
+        ["地址", record.address],
+        ["學生姓名", record.studentName],
+        ["學生性別", record.studentGender],
+        ["出生日期", record.birthDate],
+        ["學校名稱", record.schoolName]
+      ];
+      summaryEl.innerHTML = rows
+        .map(
+          ([label, val]) => `
+          <div class="summary-item">
+            <dt>${escapeHtml(label)}</dt>
+            <dd>${escapeHtml(val)}</dd>
+          </div>`
+        )
+        .join("");
+    }
+
+    if (form) form.hidden = true;
+    if (success) success.hidden = false;
+    success?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }
+
+  function renderRecords() {
+    const list = loadBookings();
+    const countEl = document.getElementById("recordCount");
+    const container = document.getElementById("recordsList");
+    if (countEl) countEl.textContent = String(list.length);
+    if (!container) return;
+
+    if (list.length === 0) {
+      container.innerHTML = `<p class="records-empty">目前尚無本機預約紀錄。填寫上方表單送出後，將會自動顯示在這裡。</p>`;
+      return;
+    }
+
+    container.innerHTML = list
+      .map(
+        (r) => `
+        <div class="record-item">
+          <div><strong>${escapeHtml(r.refId)}</strong><br />${escapeHtml(r.createdAt)}</div>
+          <div><strong>${escapeHtml(r.course)}</strong><br />${escapeHtml(r.bookingDate)} ${escapeHtml(r.bookingTime)}</div>
+          <div>家長：${escapeHtml(r.parentName)}<br />電話：${escapeHtml(r.phone)}</div>
+          <div>學生：${escapeHtml(r.studentName)}（${escapeHtml(r.studentGender)}）<br />學校：${escapeHtml(r.schoolName)}</div>
+        </div>`
+      )
+      .join("");
+  }
+
+  function setupBookingForm() {
+    const form = document.getElementById("bookingForm");
+    if (!form) return;
+
+    const fieldNames = [
+      "course",
+      "bookingDate",
+      "bookingTime",
+      "parentName",
+      "phone",
+      "email",
+      "address",
+      "studentName",
+      "studentGender",
+      "birthDate",
+      "schoolName"
+    ];
+
+    fieldNames.forEach((name) => {
+      const input = document.getElementById(name);
+      if (!input) return;
+      input.addEventListener("input", () => clearFieldError(name));
+      input.addEventListener("change", () => clearFieldError(name));
+    });
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      clearAllErrors();
+
+      const values = {};
+      fieldNames.forEach((name) => {
+        values[name] = (document.getElementById(name)?.value || "").trim();
+      });
+
+      const errors = validateForm(values);
+      const errorKeys = Object.keys(errors);
+      if (errorKeys.length > 0) {
+        errorKeys.forEach((key) => setFieldError(key, errors[key]));
+        document.getElementById(errorKeys[0])?.focus();
+        return;
+      }
+
+      const submitBtn = document.getElementById("submitBookingBtn");
+      const originalLabel = submitBtn ? submitBtn.textContent : "送出預約試聽";
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = "傳送預約中…";
+      }
+
+      try {
+        const { record, remoteStatus, errorMessage, meta } = await submitBooking(values);
+        renderRecords();
+        form.reset();
+        showBookingSuccess(record, remoteStatus, errorMessage, meta);
+      } finally {
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = originalLabel;
+        }
+      }
+    });
+
+    form.addEventListener("reset", () => {
+      setTimeout(clearAllErrors, 0);
+    });
+
+    document.getElementById("newBookingBtn")?.addEventListener("click", () => {
+      showBookingFormView();
+      document.getElementById("course")?.focus();
+    });
+
+    const recordsPanel = document.getElementById("recordsPanel");
+    document.getElementById("toggleRecordsBtn")?.addEventListener("click", () => {
+      if (!recordsPanel) return;
+      recordsPanel.hidden = !recordsPanel.hidden;
+      if (!recordsPanel.hidden) {
+        recordsPanel.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }
+    });
+
+    document.getElementById("openRecordsFromSuccessBtn")?.addEventListener("click", () => {
+      if (!recordsPanel) return;
+      recordsPanel.hidden = false;
+      recordsPanel.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    });
+
+    document.getElementById("closeRecordsBtn")?.addEventListener("click", () => {
+      if (recordsPanel) recordsPanel.hidden = true;
+    });
+
+    document.getElementById("clearRecordsBtn")?.addEventListener("click", () => {
+      localStorage.removeItem(STORAGE_KEY);
+      renderRecords();
+    });
+  }
+
+  /* ========== 導覽列手機選單 & 回到頂部 ========== */
+  function setupNavigation() {
+    const toggle = document.getElementById("navToggle");
+    const nav = document.getElementById("mainNav");
+    if (toggle && nav) {
+      toggle.addEventListener("click", () => {
+        const isOpen = nav.classList.toggle("open");
+        toggle.setAttribute("aria-expanded", String(isOpen));
+      });
+      nav.querySelectorAll("a").forEach((link) => {
+        link.addEventListener("click", () => {
+          nav.classList.remove("open");
+          toggle.setAttribute("aria-expanded", "false");
+        });
+      });
+    }
+
+    const backToTop = document.getElementById("backToTop");
+    if (backToTop) {
+      window.addEventListener(
+        "scroll",
+        () => {
+          backToTop.classList.toggle("visible", window.scrollY > 420);
+        },
+        { passive: true }
+      );
+      backToTop.addEventListener("click", () => {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      });
+    }
+  }
+
+  /* ========== 啟動 ========== */
+  renderSpaces();
+  renderCourseFilters();
+  renderCourses();
+  renderTeacherFilters();
+  renderTeachers();
+  renderActivities();
+  populateBookingSelects();
+  setupBookingForm();
+  renderRecords();
+  setupNavigation();
+})();
