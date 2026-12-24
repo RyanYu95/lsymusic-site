@@ -40,18 +40,51 @@
     7: "週日"
   };
 
-  // 從 Google 試算表「老師排班」同步下來的即時班表快取
+  // 從 Google 試算表同步下來的即時班表快取
   let remoteTeacherSchedules = [];
   let availabilityFetchSeq = 0;
+  let isFetchingSchedules = false;
 
   function formatWeekdays(days) {
     if (!Array.isArray(days) || days.length === 0) return "暫無排班";
     return days.map((d) => WEEKDAY_NAMES[d] || "").filter(Boolean).join("、");
   }
 
+  function updateTeacherScheduleHint() {
+    const hintEl = document.getElementById("teacherScheduleHint");
+    const teacherVal = document.getElementById("teacher")?.value || "不指定";
+    if (!hintEl) return;
+
+    if (!teacherVal || teacherVal === "不指定") {
+      hintEl.dataset.tone = "";
+      hintEl.textContent =
+        remoteTeacherSchedules.length > 0 ? "已自動同步試算表最新課表" : "";
+      return;
+    }
+
+    const sched = remoteTeacherSchedules.find((s) => s.name === teacherVal);
+    if (!sched) {
+      hintEl.dataset.tone = "";
+      hintEl.textContent = "";
+      return;
+    }
+
+    if (sched.scheduleSummary) {
+      hintEl.dataset.tone = "";
+      hintEl.textContent = `最新可約：${sched.scheduleSummary}`;
+    } else if (sched.weekdays && sched.weekdays.length > 0) {
+      hintEl.dataset.tone = "";
+      hintEl.textContent = `最新可約：${formatWeekdays(sched.weekdays)}`;
+    } else {
+      hintEl.dataset.tone = "warn";
+      hintEl.textContent = "目前此老師暫無開放時段";
+    }
+  }
+
   async function loadRemoteTeacherSchedules(forceFresh) {
     const endpoint = (data.bookingEndpoint || "").trim();
-    if (!endpoint) return;
+    if (!endpoint || isFetchingSchedules) return;
+    isFetchingSchedules = true;
     try {
       const freshParam = forceFresh ? "&fresh=1" : "";
       const res = await fetch(`${endpoint}?action=schedule${freshParam}&_t=${Date.now()}`, {
@@ -61,6 +94,7 @@
       if (json && json.ok && Array.isArray(json.teachers)) {
         remoteTeacherSchedules = json.teachers;
         populateTeacherSelect(document.getElementById("course")?.value || "");
+        updateTeacherScheduleHint();
         // 若老師介紹彈窗正開著，立即更新裡面的「可預約時間」
         if (currentModalTeacher) {
           updateTeacherModalSchedule(currentModalTeacher.name);
@@ -72,6 +106,8 @@
       }
     } catch {
       // 尚未更新後端或離線時自動維持預設行為
+    } finally {
+      isFetchingSchedules = false;
     }
   }
 
@@ -128,6 +164,7 @@
     } else {
       select.value = "不指定";
     }
+    updateTeacherScheduleHint();
   }
 
   function renderTimeSlotOptions(slots, selectedVal) {
@@ -1200,6 +1237,7 @@
       refreshAvailableSlots();
     });
     document.getElementById("teacher")?.addEventListener("change", () => {
+      updateTeacherScheduleHint();
       refreshAvailableSlots();
     });
     document.getElementById("bookingDate")?.addEventListener("change", () => {
@@ -1334,12 +1372,12 @@
   renderRecords();
   setupNavigation();
 
-  // 自動即時同步試算表：切回分頁、視窗重新聚焦、或每 30 秒在背景強制抓最新班表與空檔（免點選、免手動刷新）
+  // 自動即時同步試算表：切回分頁、視窗重新聚焦、或每 5 秒在背景強制抓最新班表與空檔（免點選、免手動刷新）
   let lastSyncAt = 0;
   function syncLiveScheduleAndSlots(forceFresh) {
     if (document.hidden) return;
     const now = Date.now();
-    if (now - lastSyncAt < 800) return;
+    if (now - lastSyncAt < 600) return;
     lastSyncAt = now;
     loadRemoteTeacherSchedules(Boolean(forceFresh));
     if (document.getElementById("bookingDate")?.value) {
@@ -1352,5 +1390,5 @@
   });
   window.addEventListener("focus", () => syncLiveScheduleAndSlots(true));
   window.addEventListener("pageshow", () => syncLiveScheduleAndSlots(true));
-  setInterval(() => syncLiveScheduleAndSlots(true), 30000);
+  setInterval(() => syncLiveScheduleAndSlots(true), 5000);
 })();
