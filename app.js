@@ -309,7 +309,6 @@
     const eduEl = document.getElementById("teacherModalEducation");
     const subEl = document.getElementById("teacherModalSubjects");
     const bioEl = document.getElementById("teacherModalBio");
-    const originEl = document.getElementById("teacherModalOriginLink");
     const catMeta = TEACHER_CATEGORY_LABELS[teacher.category] || {
       label: "專業師資",
       badgeClass: "badge-teal"
@@ -330,11 +329,6 @@
     if (eduEl) eduEl.textContent = teacher.education || "專業師資背景";
     if (subEl) subEl.textContent = teacher.subjects || teacher.role;
     if (bioEl) bioEl.textContent = teacher.bio || "詳細經歷歡迎洽詢教室。";
-    if (originEl) {
-      originEl.href = `https://lsymusic.topschool.tw/Intro/Teachers?teacherId=${encodeURIComponent(
-        teacher.id
-      )}`;
-    }
 
     modal.hidden = false;
     document.body.style.overflow = "hidden";
@@ -354,6 +348,7 @@
     if (!modal) return;
 
     document.getElementById("teacherModalClose")?.addEventListener("click", closeTeacherModal);
+    document.getElementById("teacherModalCloseBtn")?.addEventListener("click", closeTeacherModal);
     modal.addEventListener("click", (e) => {
       if (e.target === modal) closeTeacherModal();
     });
@@ -375,7 +370,7 @@
     });
   }
 
-  /* ========== 渲染：最新消息、相簿與影片 ========== */
+  /* ========== 渲染：最新消息、相簿與影片（全站內互動瀏覽，不跳回原站） ========== */
   function renderActivities() {
     const newsList = document.getElementById("newsList");
     if (newsList) {
@@ -383,36 +378,47 @@
         .map(
           (item) => `
           <li class="news-item">
-            <div class="news-meta">
-              <span class="news-tag">${escapeHtml(item.tag)}</span>
-              <time>${escapeHtml(item.date)}</time>
-            </div>
-            <a href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer">
-              ${escapeHtml(item.title)}
-            </a>
-            <p>${escapeHtml(item.summary)}</p>
+            <button type="button" class="news-btn" data-news-id="${escapeHtml(item.id)}">
+              <div class="news-meta">
+                <span class="news-tag">${escapeHtml(item.tag)}</span>
+                <time>${escapeHtml(item.date)}</time>
+              </div>
+              <span class="news-title">${escapeHtml(item.title)}</span>
+              <p>${escapeHtml(item.summary)}</p>
+            </button>
           </li>`
         )
         .join("");
+
+      newsList.querySelectorAll("[data-news-id]").forEach((btn) => {
+        btn.addEventListener("click", () => openNewsModal(btn.dataset.newsId));
+      });
     }
 
     const albumGrid = document.getElementById("albumGrid");
     if (albumGrid) {
       albumGrid.innerHTML = data.albums
-        .map(
-          (album) => `
-          <a
+        .map((album) => {
+          const coverStyle = album.photos?.[0]
+            ? `style="background-image:url('${escapeHtml(album.photos[0])}')"`
+            : "";
+          return `
+          <button
+            type="button"
             class="album-item"
             data-theme="${escapeHtml(album.theme)}"
-            href="${escapeHtml(album.url)}"
-            target="_blank"
-            rel="noopener noreferrer"
+            data-album-id="${escapeHtml(album.id)}"
+            ${coverStyle}
           >
             <span>${escapeHtml(album.date)}・${escapeHtml(album.count)}</span>
             <strong>${escapeHtml(album.title)}</strong>
-          </a>`
-        )
+          </button>`;
+        })
         .join("");
+
+      albumGrid.querySelectorAll("[data-album-id]").forEach((btn) => {
+        btn.addEventListener("click", () => openAlbumModal(btn.dataset.albumId));
+      });
     }
 
     const videoGrid = document.getElementById("videoGrid");
@@ -420,21 +426,261 @@
       videoGrid.innerHTML = data.videos
         .map(
           (video) => `
-          <a
+          <button
+            type="button"
             class="video-item"
-            href="https://lsymusic.topschool.tw/Activity/Videos"
-            target="_blank"
-            rel="noopener noreferrer"
+            data-video-id="${escapeHtml(video.id)}"
           >
             <span class="video-play" aria-hidden="true">▶</span>
             <div>
               <strong>${escapeHtml(video.title)}</strong>
               <span>${escapeHtml(video.label)}</span>
             </div>
-          </a>`
+          </button>`
         )
         .join("");
+
+      videoGrid.querySelectorAll("[data-video-id]").forEach((btn) => {
+        btn.addEventListener("click", () => openVideoModal(btn.dataset.videoId));
+      });
     }
+  }
+
+  /* ========== 站內內容彈窗（最新消息／活動相簿／活動影片）與相片大圖 ========== */
+  let lightboxState = { photos: [], index: 0, title: "" };
+
+  function jumpToBookingWithCourse(courseName) {
+    closeContentModal();
+    showBookingFormView();
+    const select = document.getElementById("course");
+    if (select && courseName) {
+      select.value = courseName;
+      clearFieldError("course");
+    }
+    document.getElementById("booking")?.scrollIntoView({ behavior: "smooth" });
+    setTimeout(() => document.getElementById("bookingDate")?.focus(), 450);
+  }
+
+  function showContentModal({ badge, title, meta, bodyHtml, actionsHtml }) {
+    const modal = document.getElementById("contentModal");
+    if (!modal) return;
+    const badgeEl = document.getElementById("contentModalBadge");
+    const titleEl = document.getElementById("contentModalTitle");
+    const metaEl = document.getElementById("contentModalMeta");
+    const bodyEl = document.getElementById("contentModalBody");
+    const actionsEl = document.getElementById("contentModalActions");
+
+    if (badgeEl) badgeEl.textContent = badge || "";
+    if (titleEl) titleEl.textContent = title || "";
+    if (metaEl) metaEl.textContent = meta || "";
+    if (bodyEl) bodyEl.innerHTML = bodyHtml || "";
+    if (actionsEl) actionsEl.innerHTML = actionsHtml || "";
+
+    modal.hidden = false;
+    document.body.style.overflow = "hidden";
+    document.getElementById("contentModalClose")?.focus();
+  }
+
+  function closeContentModal() {
+    const modal = document.getElementById("contentModal");
+    if (!modal || modal.hidden) return;
+    modal.hidden = true;
+    // 清空 body 確保嵌入的 YouTube 影片立即停止播放
+    const bodyEl = document.getElementById("contentModalBody");
+    if (bodyEl) bodyEl.innerHTML = "";
+    if (document.getElementById("teacherModal")?.hidden) {
+      document.body.style.overflow = "";
+    }
+  }
+
+  function openNewsModal(newsId) {
+    const item = data.news.find((n) => n.id === newsId);
+    if (!item) return;
+
+    const parts = [`<p class="news-detail-text">${escapeHtml(item.body || item.summary)}</p>`];
+    if (item.youtubeId) {
+      parts.push(`
+        <div class="video-embed-wrap">
+          <iframe
+            src="https://www.youtube.com/embed/${escapeHtml(item.youtubeId)}"
+            title="${escapeHtml(item.title)}"
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+            allowfullscreen
+          ></iframe>
+        </div>
+      `);
+    }
+    if (item.image) {
+      parts.push(
+        `<img class="news-detail-img" src="${escapeHtml(item.image)}" alt="${escapeHtml(item.title)}" loading="lazy" />`
+      );
+    }
+
+    const actions = [];
+    if (item.bookCourse) {
+      actions.push(
+        `<button type="button" class="btn btn-coral" data-modal-book="${escapeHtml(item.bookCourse)}">立即預約試聽「${escapeHtml(item.bookCourse)}」</button>`
+      );
+    }
+    if (item.albumId) {
+      actions.push(
+        `<button type="button" class="btn btn-teal" data-modal-album="${escapeHtml(item.albumId)}">瀏覽活動相簿</button>`
+      );
+    }
+    actions.push(`<button type="button" class="btn btn-ghost" data-modal-close>關閉</button>`);
+
+    showContentModal({
+      badge: item.tag,
+      title: item.title,
+      meta: `發布日期：${item.date}`,
+      bodyHtml: parts.join(""),
+      actionsHtml: actions.join("")
+    });
+
+    const actionsEl = document.getElementById("contentModalActions");
+    actionsEl?.querySelector("[data-modal-book]")?.addEventListener("click", (e) => {
+      jumpToBookingWithCourse(e.currentTarget.dataset.modalBook);
+    });
+    actionsEl?.querySelector("[data-modal-album]")?.addEventListener("click", (e) => {
+      openAlbumModal(e.currentTarget.dataset.modalAlbum);
+    });
+    actionsEl?.querySelector("[data-modal-close]")?.addEventListener("click", closeContentModal);
+  }
+
+  function openAlbumModal(albumId) {
+    const album = data.albums.find((a) => a.id === albumId);
+    if (!album) return;
+
+    const descHtml = album.desc
+      ? `<p class="news-detail-text">${escapeHtml(album.desc)}</p>`
+      : "";
+    const gridHtml = `
+      <div class="album-photo-grid">
+        ${album.photos
+          .map(
+            (url, idx) => `
+          <button type="button" class="album-photo-thumb" data-photo-idx="${idx}" aria-label="放大檢視第 ${idx + 1} 張照片">
+            <img src="${escapeHtml(url)}" alt="${escapeHtml(album.title)} 照片 ${idx + 1}" loading="lazy" />
+          </button>`
+          )
+          .join("")}
+      </div>
+    `;
+
+    showContentModal({
+      badge: "活動相簿",
+      title: album.title,
+      meta: `${album.date}・共 ${album.photos.length} 張精彩照片（點擊任一照片可放大檢視）`,
+      bodyHtml: descHtml + gridHtml,
+      actionsHtml: `<button type="button" class="btn btn-ghost" data-modal-close>關閉</button>`
+    });
+
+    const bodyEl = document.getElementById("contentModalBody");
+    bodyEl?.querySelectorAll("[data-photo-idx]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        openLightbox(album.photos, Number(btn.dataset.photoIdx), album.title);
+      });
+    });
+    document
+      .getElementById("contentModalActions")
+      ?.querySelector("[data-modal-close]")
+      ?.addEventListener("click", closeContentModal);
+  }
+
+  function openVideoModal(videoId) {
+    const video = data.videos.find((v) => v.id === videoId);
+    if (!video) return;
+
+    const embedHtml = `
+      <div class="video-embed-wrap">
+        <iframe
+          src="https://www.youtube.com/embed/${escapeHtml(video.id)}?autoplay=1"
+          title="${escapeHtml(video.title)}"
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+          allowfullscreen
+        ></iframe>
+      </div>
+    `;
+
+    showContentModal({
+      badge: video.label,
+      title: video.title,
+      meta: "林欣怡音樂創藝・活動演出實況",
+      bodyHtml: embedHtml,
+      actionsHtml: `<button type="button" class="btn btn-ghost" data-modal-close>關閉</button>`
+    });
+
+    document
+      .getElementById("contentModalActions")
+      ?.querySelector("[data-modal-close]")
+      ?.addEventListener("click", closeContentModal);
+  }
+
+  function updateLightboxView() {
+    const img = document.getElementById("lightboxImg");
+    const caption = document.getElementById("lightboxCaption");
+    const total = lightboxState.photos.length;
+    if (!img || total === 0) return;
+    img.src = lightboxState.photos[lightboxState.index];
+    img.alt = `${lightboxState.title} 照片 ${lightboxState.index + 1}`;
+    if (caption) {
+      caption.textContent = `${lightboxState.title}（${lightboxState.index + 1} / ${total}）`;
+    }
+  }
+
+  function openLightbox(photos, index, title) {
+    const lb = document.getElementById("photoLightbox");
+    if (!lb || !photos.length) return;
+    lightboxState = { photos, index, title };
+    updateLightboxView();
+    lb.hidden = false;
+  }
+
+  function closeLightbox() {
+    const lb = document.getElementById("photoLightbox");
+    if (!lb || lb.hidden) return;
+    lb.hidden = true;
+  }
+
+  function setupContentModals() {
+    const modal = document.getElementById("contentModal");
+    if (modal) {
+      document.getElementById("contentModalClose")?.addEventListener("click", closeContentModal);
+      modal.addEventListener("click", (e) => {
+        if (e.target === modal) closeContentModal();
+      });
+    }
+
+    const lb = document.getElementById("photoLightbox");
+    if (lb) {
+      document.getElementById("lightboxClose")?.addEventListener("click", closeLightbox);
+      document.getElementById("lightboxPrev")?.addEventListener("click", () => {
+        const len = lightboxState.photos.length;
+        if (!len) return;
+        lightboxState.index = (lightboxState.index - 1 + len) % len;
+        updateLightboxView();
+      });
+      document.getElementById("lightboxNext")?.addEventListener("click", () => {
+        const len = lightboxState.photos.length;
+        if (!len) return;
+        lightboxState.index = (lightboxState.index + 1) % len;
+        updateLightboxView();
+      });
+      lb.addEventListener("click", (e) => {
+        if (e.target === lb) closeLightbox();
+      });
+    }
+
+    document.addEventListener("keydown", (e) => {
+      const lbOpen = lb && !lb.hidden;
+      if (lbOpen) {
+        if (e.key === "Escape") closeLightbox();
+        if (e.key === "ArrowLeft") document.getElementById("lightboxPrev")?.click();
+        if (e.key === "ArrowRight") document.getElementById("lightboxNext")?.click();
+        return;
+      }
+      if (e.key === "Escape") closeContentModal();
+    });
   }
 
   /* ========== 初始化預約試聽表單 ========== */
@@ -753,6 +999,7 @@
   renderTeachers();
   setupTeacherModal();
   renderActivities();
+  setupContentModals();
   populateBookingSelects();
   setupBookingForm();
   renderRecords();

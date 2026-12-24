@@ -470,17 +470,9 @@
           <div>
             <h2 class="section-title">最新消息與活動紀實</h2>
             <p class="section-subtitle">
-              掌握教室最新招生資訊，並回顧年度音樂會、舞蹈發表與校園演出精彩時刻。
+              點擊任一消息、相簿或影片，即可在站內直接瀏覽完整內容、照片與演出影片。
             </p>
           </div>
-          <a
-            href="https://lsymusic.topschool.tw/Bulletin/News"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="btn btn-outline-teal btn-sm"
-          >
-            前往原站消息列表 ↗
-          </a>
         </div>
 
         <div class="activities-grid">
@@ -493,14 +485,7 @@
             <div class="card">
               <div class="card-head-inline">
                 <h3 class="sub-heading">活動相簿</h3>
-                <a
-                  href="https://lsymusic.topschool.tw/Activity/School-Albums"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  class="text-link"
-                >
-                  觀看全部 ↗
-                </a>
+                <span class="sub-hint">點擊相簿瀏覽精彩照片</span>
               </div>
               <div class="album-grid" id="albumGrid"></div>
             </div>
@@ -508,14 +493,7 @@
             <div class="card">
               <div class="card-head-inline">
                 <h3 class="sub-heading">活動影片</h3>
-                <a
-                  href="https://lsymusic.topschool.tw/Activity/Videos"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  class="text-link"
-                >
-                  觀看全部 ↗
-                </a>
+                <span class="sub-hint">點擊直接站內播放</span>
               </div>
               <div class="video-grid" id="videoGrid"></div>
             </div>
@@ -633,11 +611,34 @@
       </div>
       <div class="modal-actions">
         <button type="button" class="btn btn-coral" id="teacherModalBookBtn">預約試聽相關課程</button>
-        <a href="#" class="btn btn-outline-teal" id="teacherModalOriginLink" target="_blank" rel="noopener noreferrer">
-          查看原站頁面 ↗
-        </a>
+        <button type="button" class="btn btn-ghost" id="teacherModalCloseBtn">關閉</button>
       </div>
     </div>
+  </div>
+
+  <!-- 站內通用內容彈窗（最新消息詳情／活動相簿／活動影片） -->
+  <div class="modal-backdrop" id="contentModal" role="dialog" aria-modal="true" aria-labelledby="contentModalTitle" hidden>
+    <div class="modal-card modal-card-wide">
+      <button type="button" class="modal-close" id="contentModalClose" aria-label="關閉視窗">×</button>
+      <div class="content-modal-head">
+        <span class="badge badge-teal" id="contentModalBadge"></span>
+        <h3 id="contentModalTitle"></h3>
+        <p class="content-modal-meta" id="contentModalMeta"></p>
+      </div>
+      <div class="content-modal-body" id="contentModalBody"></div>
+      <div class="modal-actions" id="contentModalActions"></div>
+    </div>
+  </div>
+
+  <!-- 相片大圖檢視 Lightbox -->
+  <div class="lightbox-backdrop" id="photoLightbox" role="dialog" aria-modal="true" aria-label="相片放大檢視" hidden>
+    <button type="button" class="lightbox-close" id="lightboxClose" aria-label="關閉大圖">×</button>
+    <button type="button" class="lightbox-nav lightbox-prev" id="lightboxPrev" aria-label="上一張">‹</button>
+    <figure class="lightbox-figure">
+      <img id="lightboxImg" src="" alt="" />
+      <figcaption id="lightboxCaption"></figcaption>
+    </figure>
+    <button type="button" class="lightbox-nav lightbox-next" id="lightboxNext" aria-label="下一張">›</button>
   </div>
 
   <!-- 回到頂部按鈕（位置精簡不遮擋內容） -->

@@ -1153,6 +1153,248 @@ select {
   gap: 10px;
 }
 
+.modal-card-wide {
+  width: min(820px, 100%);
+}
+
+.sub-hint {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.news-btn {
+  display: block;
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  color: inherit;
+}
+
+.news-btn:hover .news-title {
+  color: var(--teal);
+}
+
+.news-title {
+  display: block;
+  font-weight: 600;
+  font-size: 1rem;
+  color: var(--text-main);
+  transition: color 0.2s ease;
+}
+
+.album-item {
+  border: none;
+  text-align: left;
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+  background-size: cover;
+  background-position: center;
+}
+
+.album-item::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(20, 28, 32, 0.28) 0%, rgba(20, 28, 32, 0.78) 100%);
+  z-index: 0;
+}
+
+.album-item > * {
+  position: relative;
+  z-index: 1;
+}
+
+.video-item {
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.18s ease, background-color 0.18s ease;
+}
+
+.video-item:hover {
+  border-color: var(--teal);
+  background: var(--teal-soft);
+}
+
+.content-modal-head {
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border);
+  padding-right: 36px;
+}
+
+.content-modal-head h3 {
+  margin: 8px 0 4px;
+  font-size: 1.35rem;
+}
+
+.content-modal-meta {
+  margin: 0;
+  font-size: 0.86rem;
+  color: var(--text-muted);
+}
+
+.content-modal-body {
+  padding: 18px 0 20px;
+  display: grid;
+  gap: 16px;
+}
+
+.news-detail-text {
+  margin: 0;
+  white-space: pre-line;
+  line-height: 1.75;
+  font-size: 0.96rem;
+  color: var(--text-main);
+}
+
+.news-detail-img {
+  width: 100%;
+  max-height: 440px;
+  object-fit: contain;
+  border-radius: var(--radius-md);
+  background: var(--bg-page);
+  border: 1px solid var(--border);
+}
+
+.video-embed-wrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  background: #000;
+}
+
+.video-embed-wrap iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.album-photo-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.album-photo-thumb {
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  aspect-ratio: 4 / 3;
+  background: var(--bg-page);
+  cursor: pointer;
+}
+
+.album-photo-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.2s ease;
+}
+
+.album-photo-thumb:hover img {
+  transform: scale(1.04);
+}
+
+/* Lightbox */
+.lightbox-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 400;
+  background: rgba(12, 16, 20, 0.92);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 64px;
+}
+
+.lightbox-backdrop[hidden] {
+  display: none;
+}
+
+.lightbox-figure {
+  margin: 0;
+  max-width: 100%;
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.lightbox-figure img {
+  max-width: 100%;
+  max-height: 82vh;
+  object-fit: contain;
+  border-radius: 6px;
+}
+
+.lightbox-figure figcaption {
+  color: #e2e6ea;
+  font-size: 0.9rem;
+}
+
+.lightbox-close,
+.lightbox-nav {
+  position: fixed;
+  border: none;
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  transition: background-color 0.2s ease;
+}
+
+.lightbox-close:hover,
+.lightbox-nav:hover {
+  background: rgba(255, 255, 255, 0.3);
+}
+
+.lightbox-close {
+  top: 18px;
+  right: 18px;
+  width: 42px;
+  height: 42px;
+  font-size: 1.5rem;
+}
+
+.lightbox-nav {
+  top: 50%;
+  transform: translateY(-50%);
+  width: 46px;
+  height: 46px;
+  font-size: 1.8rem;
+}
+
+.lightbox-prev {
+  left: 16px;
+}
+
+.lightbox-next {
+  right: 16px;
+}
+
+@media (max-width: 640px) {
+  .album-photo-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .lightbox-backdrop {
+    padding: 20px 14px;
+  }
+}
+
 .teacher-avatar[data-category="dance"] {
   background: var(--coral);
   box-shadow: 0 4px 10px rgba(224, 82, 82, 0.2);

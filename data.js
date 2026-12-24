@@ -458,70 +458,131 @@ window.SITE_DATA = {
 
   news: [
     {
+      id: "55133",
       date: "2026/03/23",
       tag: "年度活動",
       title: "2026 年度音樂會",
-      summary: "年度學員成果發表圓滿籌備與演出，見證孩子一年的努力與舞台成長。",
-      url: "https://lsymusic.topschool.tw/Bulletin/News-Detail?bulletinId=55133&pageIndex=1"
+      summary: "2026 年度音樂會圓滿成功！精彩表演相片已整理至活動相簿。",
+      body: "2026 年度音樂會～成功！\n感謝所有學員、家長與老師們的投入與支持，演出精彩相片已經整理在下方「2026 年度音樂會」活動相簿中，歡迎點選回顧。",
+      image: "https://lsymusic.topschool.tw/FilePools/1252/Editor/aa8b1a57-54c1-419d-8aa5-3b173f8b84b7.jpg",
+      albumId: "1841622"
     },
     {
+      id: "44698",
       date: "2024/11/12",
       tag: "招生中",
       title: "Hip Hop 基礎街舞熱情招生中",
-      summary: "零基礎也能輕鬆上手！從律動與節奏感開始，歡迎報名試聽體驗。",
-      url: "https://lsymusic.topschool.tw/Bulletin/News-Detail?bulletinId=44698&pageIndex=1"
+      summary: "張琬青老師專業教學，內含示範影片！零基礎也能輕鬆挑戰。",
+      body: "Hip Hop 基礎街舞熱情招生中！\n張琬青 老師 專業教學，內含老師示範影片。\n給自己挑戰的勇氣專線：04-25221629\n林欣怡音樂創藝 歡迎您！",
+      image: "https://lsymusic.topschool.tw/FilePools/1252/Editor/98e31120-bf2b-44a9-935e-75bdd4be3a7d.jpg",
+      youtubeId: "aDiTn6ViwoI",
+      bookCourse: "街舞（Hip Hop）"
     },
     {
+      id: "44240",
       date: "2024/10/22",
       tag: "招生中",
-      title: "空中瑜珈新班招生",
-      summary: "精緻小班指導，運用吊布伸展核心、舒緩壓力，適合想開始運動的你。",
-      url: "https://lsymusic.topschool.tw/Bulletin/News-Detail?bulletinId=44240&pageIndex=1"
+      title: "空中瑜珈",
+      summary: "小班教學輕鬆無壓力，小朋友到大人、男女皆可體驗的有氧伸展運動。",
+      body: "年紀在走…柔軟度要有！為了儲存健康本，訓練肌耐力是必須的。\n「空中瑜珈」是不錯的選擇…小朋友到大人、男女皆可操作的有氧運動，歡迎預約體驗課程！\n\n#小班教學輕鬆無壓力\n#全家運動父母小孩一起來動一動\n#體驗專線 04-25221629\n#豐原區文昌街196號",
+      image: "https://lsymusic.topschool.tw/FilePools/1252/Editor/babeb1f2-3b83-477c-927d-5058b1cec265.jpg",
+      bookCourse: "空中瑜珈"
     },
     {
+      id: "39819",
       date: "2024/03/15",
       tag: "演出回顧",
       title: "純。音樂會",
-      summary: "鋼琴、弦樂、管樂與打擊輪番登場，在純粹的旋律裡享受音樂對話。",
-      url: "https://lsymusic.topschool.tw/Bulletin/News-Detail?bulletinId=39819&pageIndex=1"
+      summary: "好久沒有來一場單純的音樂會，單純地沉浸古典、享受搖滾。",
+      body: "好久沒有來一場單純的音樂會\n單純的沉浸古典～享受搖滾～\n※ 演出的精彩照片已收錄於活動相簿中，歡迎點擊瀏覽。",
+      image: "https://lsymusic.topschool.tw/FilePools/1252/Editor/f1ba329d-82dc-4d84-bfcc-8c34ce5e5e6e.jpg",
+      albumId: "1146606"
     },
     {
+      id: "39605",
       date: "2024/03/07",
       tag: "演出回顧",
       title: "魔幻舞台演出成功",
-      summary: "恭喜所有參與舞蹈發表的小舞者們，用笑容與自信點亮整個舞台！",
-      url: "https://lsymusic.topschool.tw/Bulletin/News-Detail?bulletinId=39605&pageIndex=1"
+      summary: "感謝家長、志工媽媽與工作人員強大支援，讓孩子在舞台上自信閃耀。",
+      body: "從去年開始籌備這場活動，這段期間碰到了不少問題，就一個一個慢慢解決，所幸都能迎刃而解，謝謝這一路上的貴人們。\n\n感謝這段期間家長們的配合、包容、意見。辦一場活動一定會有很多不同的聲音，這些我們都虛心接受，並作為下次再辦活動時的參考，相信我們可以做得更好、更圓融。\n\n能夠圓滿成功演出，除了指導老師之外，還有許多在我們背後默默幫忙的志工媽媽、工作人員們、親愛的家人們，謝謝您們強大的支援，讓活動順利、讓孩子一首接著一首的演出，謝謝大家！讓我們一起期待下次的演出喔。\n※ 精彩圖片已收錄在活動相簿中。",
+      image: "https://lsymusic.topschool.tw/FilePools/1252/Editor/f1d0cb3b-05a3-49cf-a493-fc919cf8cfdd.jpg",
+      albumId: "1138425"
     }
   ],
 
   albums: [
     {
+      id: "1841622",
       title: "2026 年度音樂會",
       date: "2026",
-      count: "成果發表",
+      count: "12 張精選",
       theme: "teal",
-      url: "https://lsymusic.topschool.tw/Activity/School-Album-Detail?albumId=1841622&pageIndex=1"
+      desc: "2026 年度音樂會學員成果發表精彩瞬間。",
+      photos: [
+        "https://isai-prod-v2.s3.hicloud.net.tw/image_as0_sid1252_uid449564_b6849f4d-209c-49a0-be40-2ec6446b0ff7.jpg",
+        "https://isai-prod-v2.s3.hicloud.net.tw/image_as0_sid1252_uid449564_6ece5895-c71d-484a-a39f-97ad7790e376.jpg",
+        "https://isai-prod-v2.s3.hicloud.net.tw/image_as0_sid1252_uid449564_9b254912-009c-46d1-80b3-0067b1fa9e8b.jpg",
+        "https://isai-prod-v2.s3.hicloud.net.tw/image_as0_sid1252_uid449564_cbad0834-685f-4287-9bed-3b91b3f6cd99.jpg",
+        "https://isai-prod-v2.s3.hicloud.net.tw/image_as0_sid1252_uid449564_eb0834a4-2f04-46f5-90ce-c5912e344226.jpg",
+        "https://isai-prod-v2.s3.hicloud.net.tw/image_as0_sid1252_uid449564_7e1e91b7-a824-4697-b4da-9aef7176d3b9.jpg",
+        "https://isai-prod-v2.s3.hicloud.net.tw/image_as0_sid1252_uid449564_1cf15291-0762-41d0-94cb-778acbdb3a36.jpg",
+        "https://isai-prod-v2.s3.hicloud.net.tw/image_as0_sid1252_uid449564_40373cd2-dd0e-4cb2-b0c3-2c3318c5a154.jpg",
+        "https://isai-prod-v2.s3.hicloud.net.tw/image_as0_sid1252_uid449564_9a5ca1dc-bce9-4a84-8c5f-78d404e2cc4c.jpg",
+        "https://isai-prod-v2.s3.hicloud.net.tw/image_as0_sid1252_uid449564_5b9ed392-1bc1-4271-a6a9-82e55e3926c6.jpg",
+        "https://isai-prod-v2.s3.hicloud.net.tw/image_as0_sid1252_uid449564_1ae48b17-c189-4fbe-a560-86c2da40c733.jpg",
+        "https://isai-prod-v2.s3.hicloud.net.tw/image_as0_sid1252_uid449564_c67c86ff-d120-49e8-995d-5125ed4db961.jpg"
+      ]
     },
     {
+      id: "1146606",
       title: "純‧音樂會",
       date: "2024",
-      count: "音樂演出",
+      count: "12 張精選",
       theme: "gold",
-      url: "https://lsymusic.topschool.tw/Activity/School-Album-Detail?albumId=1146606&pageIndex=1"
+      desc: "好久沒有來一場單純的音樂會，單純的沉浸古典～享受搖滾～",
+      photos: [
+        "https://isai-prod-v2.s3.hicloud.net.tw/image_as0_sid1252_uid449564_d0da53c5-5f13-4dde-9dcb-0d4696517d8b.jpg",
+        "https://isai-prod-v2.s3.hicloud.net.tw/image_as0_sid1252_uid449564_a98ad849-8f59-4d59-9a41-a87b5d6b00b1.jpg",
+        "https://isai-prod-v2.s3.hicloud.net.tw/image_as0_sid1252_uid449564_24e4bcc0-b33d-4295-b8e8-f0998dedaa07.jpg",
+        "https://isai-prod-v2.s3.hicloud.net.tw/image_as0_sid1252_uid449564_a59af258-421a-4f94-826a-c487357a5394.jpg",
+        "https://isai-prod-v2.s3.hicloud.net.tw/image_as0_sid1252_uid449564_17d03fe8-c959-4e4d-a374-d5745293ca4b.jpg",
+        "https://isai-prod-v2.s3.hicloud.net.tw/image_as0_sid1252_uid449564_2ca86dbb-6662-48bd-8815-ffa6b10fb8fd.jpg",
+        "https://isai-prod-v2.s3.hicloud.net.tw/image_as0_sid1252_uid449564_65effca1-3c59-44e9-94c4-9766c54ebb97.jpg",
+        "https://isai-prod-v2.s3.hicloud.net.tw/image_as0_sid1252_uid449564_021da987-fb4e-4edb-a7e4-3824b155e55f.jpg",
+        "https://isai-prod-v2.s3.hicloud.net.tw/image_as0_sid1252_uid449564_b6a92a4d-c1f0-4475-b7fd-e68ee260b32c.jpg",
+        "https://isai-prod-v2.s3.hicloud.net.tw/image_as0_sid1252_uid449564_3b440948-9a02-4bf3-93aa-78d02e8478d0.jpg",
+        "https://isai-prod-v2.s3.hicloud.net.tw/image_as0_sid1252_uid449564_b5e78035-bfab-4987-b476-81852bbafd63.jpg",
+        "https://isai-prod-v2.s3.hicloud.net.tw/image_as0_sid1252_uid449564_19f20f60-6592-40d2-9a78-8cb9a3a7afe2.jpg"
+      ]
     },
     {
+      id: "1138425",
       title: "20240228 魔幻舞台－舞蹈發表",
       date: "2024",
-      count: "舞蹈專場",
+      count: "12 張精選",
       theme: "coral",
-      url: "https://lsymusic.topschool.tw/Activity/School-Album-Detail?albumId=1138425&pageIndex=1"
+      desc: "魔幻舞台舞蹈發表會圓滿成功！感謝所有指導老師、家長、志工媽媽與工作人員的強大支援。",
+      photos: [
+        "https://isai-prod-v2.s3.hicloud.net.tw/image_as0_sid1252_uid449564_91d2ea4c-d014-4506-ba81-d3818b379596.jpg",
+        "https://isai-prod-v2.s3.hicloud.net.tw/image_as0_sid1252_uid449564_6c0f7a2f-1c3b-4913-b4bd-ade729cdaf95.jpg",
+        "https://isai-prod-v2.s3.hicloud.net.tw/image_as0_sid1252_uid449564_7a1d7d3f-53b8-4085-9214-bdeca0788826.jpg",
+        "https://isai-prod-v2.s3.hicloud.net.tw/image_as0_sid1252_uid449564_69b85018-8f80-43e9-bb36-266770bd7cbd.jpg",
+        "https://isai-prod-v2.s3.hicloud.net.tw/image_as0_sid1252_uid449564_7f68918e-be93-4de0-9c1a-e3c243c86b76.jpg",
+        "https://isai-prod-v2.s3.hicloud.net.tw/image_as0_sid1252_uid449564_90aab545-b850-446e-85b5-4c3c24163470.jpg",
+        "https://isai-prod-v2.s3.hicloud.net.tw/image_as0_sid1252_uid449564_619ff355-c4e9-4c10-b989-467b6d7b147a.jpg",
+        "https://isai-prod-v2.s3.hicloud.net.tw/image_as0_sid1252_uid449564_3d2cfae5-f4eb-4cf2-93a5-f2fab921f79b.jpg",
+        "https://isai-prod-v2.s3.hicloud.net.tw/image_as0_sid1252_uid449564_1ae60e6e-f0ba-46ef-9c7c-9f6bc571825f.jpg",
+        "https://isai-prod-v2.s3.hicloud.net.tw/image_as0_sid1252_uid449564_6cad23bf-b734-4749-8e69-11c4f4274da1.jpg",
+        "https://isai-prod-v2.s3.hicloud.net.tw/image_as0_sid1252_uid449564_41811a3c-3386-4b57-8541-fd3f727fa8f5.jpg",
+        "https://isai-prod-v2.s3.hicloud.net.tw/image_as0_sid1252_uid449564_19823e9c-c6d4-4657-be8b-4a469430411c.jpg"
+      ]
     }
   ],
 
   videos: [
-    { title: "豐洲國小─才藝表演", label: "校園演出" },
-    { title: "歡喜鬧元宵", label: "節慶表演" },
-    { title: "舞蹈表演－巾幗英雌", label: "舞蹈專場" },
-    { title: "波斯市場（管絃樂＋舞蹈＋爵士鼓）", label: "跨領域合奏" }
+    { id: "i5rqesKh49E", title: "豐洲國小─才藝表演", label: "校園演出" },
+    { id: "pqx0-irq1zU", title: "歡喜鬧元宵", label: "節慶表演" },
+    { id: "c2LmrZnqktc", title: "舞蹈表演－巾幗英雌", label: "舞蹈專場" },
+    { id: "qAsnB_Nz_qM", title: "波斯市場（管絃樂＋舞蹈＋爵士鼓）", label: "跨領域合奏" }
   ]
 };
