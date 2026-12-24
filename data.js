@@ -230,6 +230,21 @@ window.SITE_DATA = {
     "19:30"
   ],
 
+  // 參數化預約安全驗證規則（與後端 Code.gs 同步）
+  bookingRules: {
+    allowedGenders: ["男", "女", "不願透露"],
+    maxFutureBookingDays: 180,
+    minBirthYear: 1920,
+    maxLengths: {
+      parentName: 40,
+      studentName: 40,
+      phone: 20,
+      email: 100,
+      address: 150,
+      schoolName: 60
+    }
+  },
+
   teacherCategories: [
     { id: "all", label: "全部師資" },
     { id: "music", label: "音樂師資" },

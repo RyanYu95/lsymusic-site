@@ -6,6 +6,42 @@
   const STORAGE_KEY = "lsymusic_trial_bookings_v1";
   const data = window.SITE_DATA;
 
+  // 參數化白名單（由 data.js 統一來源產生，不接受清單以外的值）
+  const ALLOWED_COURSES = new Set(data.courses.map((c) => c.name));
+  const ALLOWED_TIME_SLOTS = new Set(data.timeSlots);
+  const BOOKING_RULES = data.bookingRules || {
+    allowedGenders: ["男", "女", "不願透露"],
+    maxFutureBookingDays: 180,
+    minBirthYear: 1920,
+    maxLengths: {
+      parentName: 40,
+      studentName: 40,
+      phone: 20,
+      email: 100,
+      address: 150,
+      schoolName: 60
+    }
+  };
+  const ALLOWED_GENDERS = new Set(BOOKING_RULES.allowedGenders);
+
+  function sanitizeSingleLine(value, maxLen) {
+    // 移除控制字元與換行字元（防止標頭注入與異常字元），並限制最大長度
+    const cleaned = String(value ?? "")
+      .replace(/[\u0000-\u001F\u007F]/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+    return typeof maxLen === "number" ? cleaned.slice(0, maxLen) : cleaned;
+  }
+
+  function addDaysISO(baseISO, days) {
+    const dt = new Date(`${baseISO}T00:00:00`);
+    dt.setDate(dt.getDate() + days);
+    const y = dt.getFullYear();
+    const m = String(dt.getMonth() + 1).padStart(2, "0");
+    const d = String(dt.getDate()).padStart(2, "0");
+    return `${y}-${m}-${d}`;
+  }
+
   const SPACE_ICONS = {
     piano: "🎹",
     drum: "🥁",
@@ -82,6 +118,15 @@
 
       const result = await res.json();
       if (result && result.ok) {
+        // 以伺服器端安全產生的預約編號同步更新本機紀錄
+        if (result.refId) {
+          record.refId = result.refId;
+          const updatedList = loadBookings();
+          if (updatedList.length > 0) {
+            updatedList[0].refId = result.refId;
+            saveBookings(updatedList);
+          }
+        }
         return {
           record,
           remoteStatus: "sent",
@@ -714,10 +759,17 @@
     }
 
     const today = getTodayISO();
+    const maxBookingDate = addDaysISO(today, BOOKING_RULES.maxFutureBookingDays || 180);
     const bookingDate = document.getElementById("bookingDate");
     const birthDate = document.getElementById("birthDate");
-    if (bookingDate) bookingDate.min = today;
-    if (birthDate) birthDate.max = today;
+    if (bookingDate) {
+      bookingDate.min = today;
+      bookingDate.max = maxBookingDate;
+    }
+    if (birthDate) {
+      birthDate.min = `${BOOKING_RULES.minBirthYear || 1920}-01-01`;
+      birthDate.max = today;
+    }
   }
 
   function setFieldError(name, message) {
@@ -742,41 +794,85 @@
   function validateForm(values) {
     const errors = {};
     const today = getTodayISO();
+    const maxBookingDate = addDaysISO(today, BOOKING_RULES.maxFutureBookingDays || 180);
+    const isoDateRegex = /^\d{4}-\d{2}-\d{2}$/;
+    const limits = BOOKING_RULES.maxLengths || {};
 
-    if (!values.course) errors.course = "請選擇想要試聽的課程";
+    // 白名單驗證：課程、預約時段、學生性別
+    if (!values.course) {
+      errors.course = "請選擇想要試聽的課程";
+    } else if (!ALLOWED_COURSES.has(values.course)) {
+      errors.course = "所選課程不在可預約課程清單中";
+    }
+
     if (!values.bookingDate) {
       errors.bookingDate = "請選擇預約日期";
+    } else if (!isoDateRegex.test(values.bookingDate)) {
+      errors.bookingDate = "預約日期格式不正確";
     } else if (values.bookingDate < today) {
       errors.bookingDate = "預約日期不可早於今天";
+    } else if (values.bookingDate > maxBookingDate) {
+      errors.bookingDate = `預約日期請選擇 ${BOOKING_RULES.maxFutureBookingDays || 180} 天以內`;
     }
-    if (!values.bookingTime) errors.bookingTime = "請選擇預約時間";
-    if (!values.parentName) errors.parentName = "請填寫家長姓名";
+
+    if (!values.bookingTime) {
+      errors.bookingTime = "請選擇預約時間";
+    } else if (!ALLOWED_TIME_SLOTS.has(values.bookingTime)) {
+      errors.bookingTime = "所選時段不在可預約時段清單中";
+    }
+
+    if (!values.parentName) {
+      errors.parentName = "請填寫家長姓名";
+    } else if (values.parentName.length > (limits.parentName || 40)) {
+      errors.parentName = `家長姓名不可超過 ${limits.parentName || 40} 字`;
+    }
 
     const phoneDigits = values.phone.replace(/[^\d]/g, "");
     if (!values.phone) {
       errors.phone = "請填寫連絡電話";
-    } else if (phoneDigits.length < 8 || phoneDigits.length > 11) {
+    } else if (!/^[0-9+\-\s()]+$/.test(values.phone) || phoneDigits.length < 8 || phoneDigits.length > 11) {
       errors.phone = "請輸入正確的台灣手機或市話號碼";
     }
 
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    const emailRegex = /^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]{2,}$/;
     if (!values.email) {
       errors.email = "請填寫電子郵件";
-    } else if (!emailRegex.test(values.email)) {
+    } else if (values.email.length > (limits.email || 100) || !emailRegex.test(values.email)) {
       errors.email = "電子郵件格式不正確";
     }
 
-    if (!values.address) errors.address = "請填寫聯絡地址";
-    if (!values.studentName) errors.studentName = "請填寫學生姓名";
-    if (!values.studentGender) errors.studentGender = "請選擇學生性別";
-
-    if (!values.birthDate) {
-      errors.birthDate = "請選擇出生日期";
-    } else if (values.birthDate > today) {
-      errors.birthDate = "出生日期不可晚於今天";
+    if (!values.address) {
+      errors.address = "請填寫聯絡地址";
+    } else if (values.address.length > (limits.address || 150)) {
+      errors.address = `聯絡地址不可超過 ${limits.address || 150} 字`;
     }
 
-    if (!values.schoolName) errors.schoolName = "請填寫學校名稱（未就學請填「無」）";
+    if (!values.studentName) {
+      errors.studentName = "請填寫學生姓名";
+    } else if (values.studentName.length > (limits.studentName || 40)) {
+      errors.studentName = `學生姓名不可超過 ${limits.studentName || 40} 字`;
+    }
+
+    if (!values.studentGender) {
+      errors.studentGender = "請選擇學生性別";
+    } else if (!ALLOWED_GENDERS.has(values.studentGender)) {
+      errors.studentGender = "所選性別不在允許選項中";
+    }
+
+    const minBirthDate = `${BOOKING_RULES.minBirthYear || 1920}-01-01`;
+    if (!values.birthDate) {
+      errors.birthDate = "請選擇出生日期";
+    } else if (!isoDateRegex.test(values.birthDate)) {
+      errors.birthDate = "出生日期格式不正確";
+    } else if (values.birthDate > today || values.birthDate < minBirthDate) {
+      errors.birthDate = "請輸入合理的出生日期";
+    }
+
+    if (!values.schoolName) {
+      errors.schoolName = "請填寫學校名稱（未就學請填「無」）";
+    } else if (values.schoolName.length > (limits.schoolName || 60)) {
+      errors.schoolName = `學校名稱不可超過 ${limits.schoolName || 60} 字`;
+    }
 
     return errors;
   }
@@ -892,9 +988,11 @@
       e.preventDefault();
       clearAllErrors();
 
+      const limits = BOOKING_RULES.maxLengths || {};
       const values = {};
       fieldNames.forEach((name) => {
-        values[name] = (document.getElementById(name)?.value || "").trim();
+        const raw = document.getElementById(name)?.value || "";
+        values[name] = sanitizeSingleLine(raw, limits[name]);
       });
 
       const errors = validateForm(values);
