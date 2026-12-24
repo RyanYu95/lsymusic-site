@@ -49,20 +49,25 @@
     return days.map((d) => WEEKDAY_NAMES[d] || "").filter(Boolean).join("、");
   }
 
-  async function loadRemoteTeacherSchedules() {
+  async function loadRemoteTeacherSchedules(forceFresh) {
     const endpoint = (data.bookingEndpoint || "").trim();
     if (!endpoint) return;
     try {
-      const res = await fetch(`${endpoint}?action=schedule&_t=${Date.now()}`, {
+      const freshParam = forceFresh ? "&fresh=1" : "";
+      const res = await fetch(`${endpoint}?action=schedule${freshParam}&_t=${Date.now()}`, {
         cache: "no-store"
       });
       const json = await res.json();
       if (json && json.ok && Array.isArray(json.teachers)) {
         remoteTeacherSchedules = json.teachers;
         populateTeacherSelect(document.getElementById("course")?.value || "");
-        // 若老師介紹彈窗正開著，順便即時更新裡面的「可預約時間」
+        // 若老師介紹彈窗正開著，立即更新裡面的「可預約時間」
         if (currentModalTeacher) {
           updateTeacherModalSchedule(currentModalTeacher.name);
+        }
+        // 若預約表單已選日期，同步刷新可預約時段，不需重選老師
+        if (document.getElementById("bookingDate")?.value) {
+          refreshAvailableSlots();
         }
       }
     } catch {
@@ -566,7 +571,7 @@
     if (eduEl) eduEl.textContent = teacher.education || "專業師資背景";
     if (subEl) subEl.textContent = teacher.subjects || teacher.role;
     updateTeacherModalSchedule(teacher.name);
-    loadRemoteTeacherSchedules();
+    loadRemoteTeacherSchedules(true);
     if (bioEl) bioEl.textContent = teacher.bio || "詳細經歷歡迎洽詢教室。";
 
     modal.hidden = false;
@@ -1329,18 +1334,23 @@
   renderRecords();
   setupNavigation();
 
-  // 自動即時同步試算表：切回分頁、視窗重新聚焦、或每 30 秒在背景自動更新最新班表與空檔（免手動刷新）
-  function syncLiveScheduleAndSlots() {
+  // 自動即時同步試算表：切回分頁、視窗重新聚焦、或每 30 秒在背景強制抓最新班表與空檔（免點選、免手動刷新）
+  let lastSyncAt = 0;
+  function syncLiveScheduleAndSlots(forceFresh) {
     if (document.hidden) return;
-    loadRemoteTeacherSchedules();
+    const now = Date.now();
+    if (now - lastSyncAt < 800) return;
+    lastSyncAt = now;
+    loadRemoteTeacherSchedules(Boolean(forceFresh));
     if (document.getElementById("bookingDate")?.value) {
       refreshAvailableSlots();
     }
   }
 
   document.addEventListener("visibilitychange", () => {
-    if (!document.hidden) syncLiveScheduleAndSlots();
+    if (!document.hidden) syncLiveScheduleAndSlots(true);
   });
-  window.addEventListener("focus", syncLiveScheduleAndSlots);
-  setInterval(syncLiveScheduleAndSlots, 30000);
+  window.addEventListener("focus", () => syncLiveScheduleAndSlots(true));
+  window.addEventListener("pageshow", () => syncLiveScheduleAndSlots(true));
+  setInterval(() => syncLiveScheduleAndSlots(true), 30000);
 })();
