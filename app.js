@@ -192,14 +192,36 @@
       : sourceList;
     const displayList = matching.length > 0 ? matching : sourceList;
 
-    select.innerHTML = `<option value="不指定">不指定（由教室安排）</option>`;
-    displayList.forEach((t) => {
-      const opt = document.createElement("option");
-      opt.value = t.name;
-      const dayText = t.weekdays && t.weekdays.length > 0 ? `（${formatWeekdays(t.weekdays)}）` : "";
-      opt.textContent = `${t.name}${dayText}`;
-      select.appendChild(opt);
-    });
+    const desiredOptions = [
+      { value: "不指定", text: "不指定（由教室安排）" },
+      ...displayList.map((t) => {
+        const dayText =
+          t.weekdays && t.weekdays.length > 0 ? `（${formatWeekdays(t.weekdays)}）` : "";
+        return { value: t.name, text: `${t.name}${dayText}` };
+      })
+    ];
+
+    // 若選項結構相同則「原地更新文字」，避免重建 DOM 閃爍或收合下拉選單
+    const existingOpts = Array.from(select.options);
+    const sameOrder =
+      existingOpts.length === desiredOptions.length &&
+      existingOpts.every((opt, idx) => opt.value === desiredOptions[idx].value);
+
+    if (sameOrder) {
+      existingOpts.forEach((opt, idx) => {
+        if (opt.textContent !== desiredOptions[idx].text) {
+          opt.textContent = desiredOptions[idx].text;
+        }
+      });
+    } else {
+      select.innerHTML = "";
+      desiredOptions.forEach((item) => {
+        const opt = document.createElement("option");
+        opt.value = item.value;
+        opt.textContent = item.text;
+        select.appendChild(opt);
+      });
+    }
 
     if (prevValue && Array.from(select.options).some((o) => o.value === prevValue)) {
       select.value = prevValue;
@@ -1281,6 +1303,9 @@
     document.getElementById("teacher")?.addEventListener("change", () => {
       updateTeacherScheduleHint();
       refreshAvailableSlots();
+    });
+    document.getElementById("teacher")?.addEventListener("pointerdown", () => {
+      loadRemoteTeacherSchedules(true);
     });
     document.getElementById("bookingDate")?.addEventListener("change", () => {
       refreshAvailableSlots();
