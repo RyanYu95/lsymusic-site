@@ -404,7 +404,7 @@
               <div class="success-icon" aria-hidden="true">✓</div>
               <h3>預約試聽申請已送出！</h3>
               <p class="success-subtitle">
-                預約編號：<strong id="successRefId"></strong>（已儲存至本機預約紀錄）
+                預約編號：<strong id="successRefId"></strong>（僅於本次瀏覽顯示，重開網頁即自動清除）
               </p>
               <div class="sync-status" id="bookingSyncStatus" hidden></div>
               <dl class="summary-list" id="bookingSummary"></dl>
@@ -438,10 +438,10 @@
           </aside>
         </div>
 
-        <!-- 本機預約紀錄面板 -->
+        <!-- 本次瀏覽預約紀錄面板（重新開啟網頁即歸零） -->
         <div class="card records-panel" id="recordsPanel" hidden>
           <div class="records-header">
-            <h3>我的預約試聽紀錄（本機暫存）</h3>
+            <h3>本次預約試聽紀錄（重新開啟網頁即自動清除）</h3>
             <div class="records-actions">
               <button type="button" class="btn btn-ghost btn-sm" id="clearRecordsBtn">清除紀錄</button>
               <button type="button" class="btn btn-outline-teal btn-sm" id="closeRecordsBtn">收合</button>

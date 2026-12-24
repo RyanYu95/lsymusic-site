@@ -3,8 +3,15 @@
 (function () {
   "use strict";
 
-  const STORAGE_KEY = "lsymusic_trial_bookings_v1";
+  const LEGACY_STORAGE_KEY = "lsymusic_trial_bookings_v1";
   const data = window.SITE_DATA;
+  // 僅暫存於本次瀏覽記憶體，每次重新開啟或重新整理網頁皆自動歸零，避免共用裝置外洩個資
+  let sessionBookings = [];
+  try {
+    localStorage.removeItem(LEGACY_STORAGE_KEY);
+  } catch {
+    // 忽略隱私模式儲存限制
+  }
 
   // 參數化白名單（由 data.js 統一來源產生，不接受清單以外的值）
   const ALLOWED_COURSES = new Set(data.courses.map((c) => c.name));
@@ -74,16 +81,11 @@
   }
 
   function loadBookings() {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      return raw ? JSON.parse(raw) : [];
-    } catch {
-      return [];
-    }
+    return sessionBookings;
   }
 
   function saveBookings(list) {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+    sessionBookings = Array.isArray(list) ? list : [];
   }
 
   /**
@@ -942,7 +944,7 @@
     if (!container) return;
 
     if (list.length === 0) {
-      container.innerHTML = `<p class="records-empty">目前尚無本機預約紀錄。填寫上方表單送出後，將會自動顯示在這裡。</p>`;
+      container.innerHTML = `<p class="records-empty">目前尚無本次瀏覽的預約紀錄。填寫上方表單送出後會暫時顯示於此，重新整理或關閉網頁即自動歸零。</p>`;
       return;
     }
 
@@ -1052,7 +1054,7 @@
     });
 
     document.getElementById("clearRecordsBtn")?.addEventListener("click", () => {
-      localStorage.removeItem(STORAGE_KEY);
+      sessionBookings = [];
       renderRecords();
     });
   }
