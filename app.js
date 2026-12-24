@@ -53,14 +53,39 @@
     const endpoint = (data.bookingEndpoint || "").trim();
     if (!endpoint) return;
     try {
-      const res = await fetch(`${endpoint}?action=schedule`);
+      const res = await fetch(`${endpoint}?action=schedule&_t=${Date.now()}`, {
+        cache: "no-store"
+      });
       const json = await res.json();
       if (json && json.ok && Array.isArray(json.teachers)) {
         remoteTeacherSchedules = json.teachers;
         populateTeacherSelect(document.getElementById("course")?.value || "");
+        // 若老師介紹彈窗正開著，順便即時更新裡面的「可預約時間」
+        if (currentModalTeacher) {
+          updateTeacherModalSchedule(currentModalTeacher.name);
+        }
       }
     } catch {
       // 尚未更新後端或離線時自動維持預設行為
+    }
+  }
+
+  function updateTeacherModalSchedule(teacherName) {
+    const schedRowEl = document.getElementById("teacherModalScheduleRow");
+    const schedEl = document.getElementById("teacherModalSchedule");
+    if (!schedRowEl || !schedEl) return;
+    const liveSched = remoteTeacherSchedules.find((s) => s.name === teacherName);
+    if (liveSched && (liveSched.scheduleSummary || liveSched.weekdays.length > 0)) {
+      schedRowEl.hidden = false;
+      if (liveSched.scheduleSummary) {
+        schedEl.textContent = liveSched.scheduleSummary;
+      } else {
+        const daysStr = formatWeekdays(liveSched.weekdays);
+        const timeStr = liveSched.slots.length > 0 ? liveSched.slots.join("、") : "依教室安排";
+        schedEl.textContent = `${daysStr}｜${timeStr}`;
+      }
+    } else {
+      schedRowEl.hidden = true;
     }
   }
 
@@ -149,8 +174,8 @@
     try {
       const url = `${endpoint}?action=availability&date=${encodeURIComponent(
         dateVal
-      )}&teacher=${encodeURIComponent(teacherVal)}`;
-      const res = await fetch(url);
+      )}&teacher=${encodeURIComponent(teacherVal)}&_t=${Date.now()}`;
+      const res = await fetch(url, { cache: "no-store" });
       const json = await res.json();
       if (seq !== availabilityFetchSeq) return;
 
@@ -540,21 +565,8 @@
     if (roleEl) roleEl.textContent = teacher.role;
     if (eduEl) eduEl.textContent = teacher.education || "專業師資背景";
     if (subEl) subEl.textContent = teacher.subjects || teacher.role;
-    const liveSched = remoteTeacherSchedules.find((s) => s.name === teacher.name);
-    if (schedRowEl && schedEl) {
-      if (liveSched && (liveSched.scheduleSummary || liveSched.weekdays.length > 0)) {
-        schedRowEl.hidden = false;
-        if (liveSched.scheduleSummary) {
-          schedEl.textContent = liveSched.scheduleSummary;
-        } else {
-          const daysStr = formatWeekdays(liveSched.weekdays);
-          const timeStr = liveSched.slots.length > 0 ? liveSched.slots.join("、") : "依教室安排";
-          schedEl.textContent = `${daysStr}｜${timeStr}`;
-        }
-      } else {
-        schedRowEl.hidden = true;
-      }
-    }
+    updateTeacherModalSchedule(teacher.name);
+    loadRemoteTeacherSchedules();
     if (bioEl) bioEl.textContent = teacher.bio || "詳細經歷歡迎洽詢教室。";
 
     modal.hidden = false;
@@ -1316,4 +1328,19 @@
   loadRemoteTeacherSchedules();
   renderRecords();
   setupNavigation();
+
+  // 自動即時同步試算表：切回分頁、視窗重新聚焦、或每 30 秒在背景自動更新最新班表與空檔（免手動刷新）
+  function syncLiveScheduleAndSlots() {
+    if (document.hidden) return;
+    loadRemoteTeacherSchedules();
+    if (document.getElementById("bookingDate")?.value) {
+      refreshAvailableSlots();
+    }
+  }
+
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) syncLiveScheduleAndSlots();
+  });
+  window.addEventListener("focus", syncLiveScheduleAndSlots);
+  setInterval(syncLiveScheduleAndSlots, 30000);
 })();
