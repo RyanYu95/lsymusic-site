@@ -542,11 +542,15 @@
     if (subEl) subEl.textContent = teacher.subjects || teacher.role;
     const liveSched = remoteTeacherSchedules.find((s) => s.name === teacher.name);
     if (schedRowEl && schedEl) {
-      if (liveSched && (liveSched.weekdays.length > 0 || liveSched.slots.length > 0)) {
+      if (liveSched && (liveSched.scheduleSummary || liveSched.weekdays.length > 0)) {
         schedRowEl.hidden = false;
-        const daysStr = formatWeekdays(liveSched.weekdays);
-        const timeStr = liveSched.slots.length > 0 ? liveSched.slots.join("、") : "依教室安排";
-        schedEl.textContent = `${daysStr}｜${timeStr}`;
+        if (liveSched.scheduleSummary) {
+          schedEl.textContent = liveSched.scheduleSummary;
+        } else {
+          const daysStr = formatWeekdays(liveSched.weekdays);
+          const timeStr = liveSched.slots.length > 0 ? liveSched.slots.join("、") : "依教室安排";
+          schedEl.textContent = `${daysStr}｜${timeStr}`;
+        }
       } else {
         schedRowEl.hidden = true;
       }
