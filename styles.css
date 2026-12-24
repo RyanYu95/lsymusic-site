@@ -729,6 +729,22 @@ select {
   color: var(--coral);
 }
 
+.opt-label {
+  font-size: 0.78rem;
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
+.slot-hint {
+  font-size: 0.8rem;
+  color: var(--teal-dark);
+  min-height: 16px;
+}
+
+.slot-hint[data-tone="warn"] {
+  color: var(--coral-dark);
+}
+
 .field input,
 .field select {
   width: 100%;

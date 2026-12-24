@@ -30,6 +30,167 @@
     }
   };
   const ALLOWED_GENDERS = new Set(BOOKING_RULES.allowedGenders);
+  const WEEKDAY_NAMES = {
+    1: "週一",
+    2: "週二",
+    3: "週三",
+    4: "週四",
+    5: "週五",
+    6: "週六",
+    7: "週日"
+  };
+
+  // 從 Google 試算表「老師排班」同步下來的即時班表快取
+  let remoteTeacherSchedules = [];
+  let availabilityFetchSeq = 0;
+
+  function formatWeekdays(days) {
+    if (!Array.isArray(days) || days.length === 0) return "暫無排班";
+    return days.map((d) => WEEKDAY_NAMES[d] || "").filter(Boolean).join("、");
+  }
+
+  async function loadRemoteTeacherSchedules() {
+    const endpoint = (data.bookingEndpoint || "").trim();
+    if (!endpoint) return;
+    try {
+      const res = await fetch(`${endpoint}?action=schedule`);
+      const json = await res.json();
+      if (json && json.ok && Array.isArray(json.teachers)) {
+        remoteTeacherSchedules = json.teachers;
+        populateTeacherSelect(document.getElementById("course")?.value || "");
+      }
+    } catch {
+      // 尚未更新後端或離線時自動維持預設行為
+    }
+  }
+
+  function populateTeacherSelect(selectedCourse, preferredTeacher) {
+    const select = document.getElementById("teacher");
+    if (!select) return;
+    const prevValue = preferredTeacher !== undefined ? preferredTeacher : select.value;
+
+    const sourceList =
+      remoteTeacherSchedules.length > 0
+        ? remoteTeacherSchedules
+        : data.teachers.map((t) => ({
+            name: t.name,
+            courses: t.bookCourse ? [t.bookCourse] : [],
+            weekdays: [],
+            slots: []
+          }));
+
+    const matching = selectedCourse
+      ? sourceList.filter((t) => t.courses.includes(selectedCourse))
+      : sourceList;
+    const displayList = matching.length > 0 ? matching : sourceList;
+
+    select.innerHTML = `<option value="不指定">不指定（由教室安排）</option>`;
+    displayList.forEach((t) => {
+      const opt = document.createElement("option");
+      opt.value = t.name;
+      const dayText = t.weekdays && t.weekdays.length > 0 ? `（${formatWeekdays(t.weekdays)}）` : "";
+      opt.textContent = `${t.name}${dayText}`;
+      select.appendChild(opt);
+    });
+
+    if (prevValue && Array.from(select.options).some((o) => o.value === prevValue)) {
+      select.value = prevValue;
+    } else {
+      select.value = "不指定";
+    }
+  }
+
+  function renderTimeSlotOptions(slots, selectedVal) {
+    const timeSelect = document.getElementById("bookingTime");
+    if (!timeSelect) return;
+    const prev = selectedVal !== undefined ? selectedVal : timeSelect.value;
+    timeSelect.innerHTML = `<option value="">請選擇時段</option>`;
+    slots.forEach((slot) => {
+      const opt = document.createElement("option");
+      opt.value = slot.time;
+      opt.disabled = !slot.available;
+      opt.textContent = slot.available
+        ? slot.time
+        : `${slot.time}（${slot.reason || "已約滿"}）`;
+      timeSelect.appendChild(opt);
+    });
+    if (prev && Array.from(timeSelect.options).some((o) => o.value === prev && !o.disabled)) {
+      timeSelect.value = prev;
+    }
+  }
+
+  async function refreshAvailableSlots() {
+    const dateVal = document.getElementById("bookingDate")?.value || "";
+    const teacherVal = document.getElementById("teacher")?.value || "不指定";
+    const hintEl = document.getElementById("slotStatusHint");
+    const defaultSlots = data.timeSlots.map((t) => ({ time: t, available: true, reason: "" }));
+
+    if (!dateVal) {
+      renderTimeSlotOptions(defaultSlots);
+      if (hintEl) {
+        hintEl.textContent = "";
+        hintEl.dataset.tone = "";
+      }
+      return;
+    }
+
+    const endpoint = (data.bookingEndpoint || "").trim();
+    if (!endpoint) {
+      renderTimeSlotOptions(defaultSlots);
+      return;
+    }
+
+    const seq = ++availabilityFetchSeq;
+    if (hintEl) {
+      hintEl.dataset.tone = "";
+      hintEl.textContent = "正在查詢即時可預約時段…";
+    }
+
+    try {
+      const url = `${endpoint}?action=availability&date=${encodeURIComponent(
+        dateVal
+      )}&teacher=${encodeURIComponent(teacherVal)}`;
+      const res = await fetch(url);
+      const json = await res.json();
+      if (seq !== availabilityFetchSeq) return;
+
+      if (!json || !json.ok || !Array.isArray(json.slots)) {
+        renderTimeSlotOptions(defaultSlots);
+        if (hintEl) hintEl.textContent = "";
+        return;
+      }
+
+      if (json.isWorkingDay === false) {
+        renderTimeSlotOptions([]);
+        if (hintEl) {
+          hintEl.dataset.tone = "warn";
+          hintEl.textContent = `${teacherVal} 這天沒有排課（可約：${formatWeekdays(
+            json.teacherWeekdays
+          )}），請換選其他日期。`;
+        }
+        return;
+      }
+
+      renderTimeSlotOptions(json.slots);
+      const openCount = json.slots.filter((s) => s.available).length;
+      if (hintEl) {
+        if (openCount === 0) {
+          hintEl.dataset.tone = "warn";
+          hintEl.textContent = "這天時段皆已約滿，請改選其他日期或老師。";
+        } else {
+          hintEl.dataset.tone = "";
+          hintEl.textContent =
+            teacherVal !== "不指定"
+              ? `${teacherVal} 此日尚有 ${openCount} 個可預約時段`
+              : `此日共有 ${openCount} 個可預約時段`;
+        }
+      }
+    } catch {
+      if (seq !== availabilityFetchSeq) return;
+      renderTimeSlotOptions(defaultSlots);
+      if (hintEl) hintEl.textContent = "";
+    }
+  }
 
   function sanitizeSingleLine(value, maxLen) {
     // 移除控制字元與換行字元（防止標頭注入與異常字元），並限制最大長度
@@ -241,6 +402,8 @@
           select.value = courseName;
           clearFieldError("course");
         }
+        populateTeacherSelect(courseName);
+        refreshAvailableSlots();
         document.getElementById("booking")?.scrollIntoView({ behavior: "smooth" });
         setTimeout(() => document.getElementById("bookingDate")?.focus(), 450);
       });
@@ -355,6 +518,8 @@
     const roleEl = document.getElementById("teacherModalRole");
     const eduEl = document.getElementById("teacherModalEducation");
     const subEl = document.getElementById("teacherModalSubjects");
+    const schedRowEl = document.getElementById("teacherModalScheduleRow");
+    const schedEl = document.getElementById("teacherModalSchedule");
     const bioEl = document.getElementById("teacherModalBio");
     const catMeta = TEACHER_CATEGORY_LABELS[teacher.category] || {
       label: "專業師資",
@@ -375,6 +540,17 @@
     if (roleEl) roleEl.textContent = teacher.role;
     if (eduEl) eduEl.textContent = teacher.education || "專業師資背景";
     if (subEl) subEl.textContent = teacher.subjects || teacher.role;
+    const liveSched = remoteTeacherSchedules.find((s) => s.name === teacher.name);
+    if (schedRowEl && schedEl) {
+      if (liveSched && (liveSched.weekdays.length > 0 || liveSched.slots.length > 0)) {
+        schedRowEl.hidden = false;
+        const daysStr = formatWeekdays(liveSched.weekdays);
+        const timeStr = liveSched.slots.length > 0 ? liveSched.slots.join("、") : "依教室安排";
+        schedEl.textContent = `${daysStr}｜${timeStr}`;
+      } else {
+        schedRowEl.hidden = true;
+      }
+    }
     if (bioEl) bioEl.textContent = teacher.bio || "詳細經歷歡迎洽詢教室。";
 
     modal.hidden = false;
@@ -405,6 +581,7 @@
 
     document.getElementById("teacherModalBookBtn")?.addEventListener("click", () => {
       const courseName = currentModalTeacher?.bookCourse || "";
+      const teacherName = currentModalTeacher?.name || "不指定";
       closeTeacherModal();
       showBookingFormView();
       const select = document.getElementById("course");
@@ -412,6 +589,8 @@
         select.value = courseName;
         clearFieldError("course");
       }
+      populateTeacherSelect(courseName, teacherName);
+      refreshAvailableSlots();
       document.getElementById("booking")?.scrollIntoView({ behavior: "smooth" });
       setTimeout(() => document.getElementById("bookingDate")?.focus(), 450);
     });
@@ -924,6 +1103,7 @@
     if (summaryEl) {
       const rows = [
         ["想要試聽課程", record.course],
+        ["指定老師", record.teacher || "不指定（由教室安排）"],
         ["預約日期與時間", `${record.bookingDate} ${record.bookingTime}`],
         ["家長姓名", record.parentName],
         ["連絡電話", record.phone],
@@ -981,6 +1161,7 @@
 
     const fieldNames = [
       "course",
+      "teacher",
       "bookingDate",
       "bookingTime",
       "parentName",
@@ -992,6 +1173,17 @@
       "birthDate",
       "schoolName"
     ];
+
+    document.getElementById("course")?.addEventListener("change", (e) => {
+      populateTeacherSelect(e.target.value);
+      refreshAvailableSlots();
+    });
+    document.getElementById("teacher")?.addEventListener("change", () => {
+      refreshAvailableSlots();
+    });
+    document.getElementById("bookingDate")?.addEventListener("change", () => {
+      refreshAvailableSlots();
+    });
 
     fieldNames.forEach((name) => {
       const input = document.getElementById(name);
@@ -1115,7 +1307,9 @@
   renderActivities();
   setupContentModals();
   populateBookingSelects();
+  populateTeacherSelect("");
   setupBookingForm();
+  loadRemoteTeacherSchedules();
   renderRecords();
   setupNavigation();
 })();

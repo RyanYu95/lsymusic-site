@@ -227,7 +227,7 @@
                   試聽課程與時段
                 </legend>
                 <div class="form-grid">
-                  <div class="field field-full">
+                  <div class="field">
                     <label for="course">
                       想要試聽什麼課 <span class="req">*</span>
                     </label>
@@ -235,6 +235,16 @@
                       <option value="">請選擇課程</option>
                     </select>
                     <span class="field-error" data-error-for="course"></span>
+                  </div>
+
+                  <div class="field">
+                    <label for="teacher">
+                      指定老師 <span class="opt-label">（選填・可查即時空檔）</span>
+                    </label>
+                    <select id="teacher" name="teacher">
+                      <option value="不指定">不指定（由教室安排）</option>
+                    </select>
+                    <span class="field-error" data-error-for="teacher"></span>
                   </div>
 
                   <div class="field">
@@ -252,6 +262,7 @@
                     <select id="bookingTime" name="bookingTime" required>
                       <option value="">請選擇時段</option>
                     </select>
+                    <span class="slot-hint" id="slotStatusHint"></span>
                     <span class="field-error" data-error-for="bookingTime"></span>
                   </div>
                 </div>
@@ -609,6 +620,10 @@
         <div class="modal-row">
           <span class="modal-label">授課項目</span>
           <p id="teacherModalSubjects"></p>
+        </div>
+        <div class="modal-row" id="teacherModalScheduleRow" hidden>
+          <span class="modal-label">可預約時間</span>
+          <p id="teacherModalSchedule"></p>
         </div>
         <div class="modal-row">
           <span class="modal-label">老師介紹</span>
