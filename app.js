@@ -772,6 +772,20 @@
       birthDate.min = `${BOOKING_RULES.minBirthYear || 1920}-01-01`;
       birthDate.max = today;
     }
+
+    // 點擊日期欄位任一處即可直接彈出月曆供點選（不需瞄準右側小圖示）
+    [bookingDate, birthDate].forEach((input) => {
+      if (!input) return;
+      input.addEventListener("click", () => {
+        if (typeof input.showPicker === "function") {
+          try {
+            input.showPicker();
+          } catch {
+            // 部分瀏覽器限制時自動退回原生行為
+          }
+        }
+      });
+    });
   }
 
   function setFieldError(name, message) {
