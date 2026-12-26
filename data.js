@@ -136,6 +136,42 @@ window.SITE_DATA = {
       desc: "強化節奏感與四肢協調性，從基礎鼓點到流行與搖滾歌曲實戰演練。"
     },
     {
+      id: "clarinet",
+      name: "單簧管",
+      category: "music",
+      categoryLabel: "音樂器樂",
+      target: "國小以上／青少年／成人",
+      format: "一對一個別課",
+      desc: "音色溫暖寬廣的木管樂器，由專業師資從口型、氣息與指法循序引導。"
+    },
+    {
+      id: "ukulele",
+      name: "烏克麗麗",
+      category: "music",
+      categoryLabel: "音樂器樂",
+      target: "兒童／親子／成人",
+      format: "個別／小班指導",
+      desc: "輕巧好上手的四弦撥弦樂器，輕鬆學會和弦自彈自唱，享受歡樂音樂時光。"
+    },
+    {
+      id: "guitar",
+      name: "吉他",
+      category: "music",
+      categoryLabel: "音樂器樂",
+      target: "國小以上／青少年／成人",
+      format: "一對一個別課",
+      desc: "從基礎指法、節奏刷扣到流行彈唱與指彈曲目，打造專屬自己的吉他風格。"
+    },
+    {
+      id: "music-theory",
+      name: "音樂理論／升學班",
+      category: "music",
+      categoryLabel: "音樂器樂",
+      target: "音樂班升學／檢定學員",
+      format: "個別／專班輔導",
+      desc: "系統化訓練樂理、視唱聽寫與和聲基礎，協助銜接音樂班考試與各級檢定。"
+    },
+    {
       id: "music-play",
       name: "音樂唱遊班",
       category: "music",
