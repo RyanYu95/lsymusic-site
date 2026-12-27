@@ -342,6 +342,87 @@
     return typeof maxLen === "number" ? cleaned.slice(0, maxLen) : cleaned;
   }
 
+  function calculateAge(birthDateISO) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(birthDateISO || "")) return null;
+    const [y, m, d] = birthDateISO.split("-").map(Number);
+    const today = new Date();
+    let age = today.getFullYear() - y;
+    const monthDiff = today.getMonth() + 1 - m;
+    if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < d)) {
+      age -= 1;
+    }
+    return age >= 0 && age <= 120 ? age : null;
+  }
+
+  function getAgeStageLabel(age) {
+    if (age === null) return "";
+    const stages = BOOKING_RULES.ageStages || [
+      { maxAge: 2, label: "嬰幼兒" },
+      { maxAge: 5, label: "學齡前幼兒" },
+      { maxAge: 11, label: "國小學童" },
+      { maxAge: 17, label: "青少年" },
+      { maxAge: 120, label: "成人" }
+    ];
+    const matched = stages.find((s) => age <= s.maxAge);
+    return matched ? matched.label : "";
+  }
+
+  /**
+   * 依出生日期即時計算年齡，並預留「依年齡篩選適合課程」擴充點
+   * （待收到教室完整各課程年齡規範後，在 data.js 設定 minAge/maxAge 並開啟 enforceAgeFilter 即可生效）
+   */
+  function updateStudentAgeDisplay() {
+    const birthVal = document.getElementById("birthDate")?.value || "";
+    const hintEl = document.getElementById("studentAgeHint");
+    const age = calculateAge(birthVal);
+
+    if (hintEl) {
+      if (age === null) {
+        hintEl.dataset.tone = "";
+        hintEl.textContent = "";
+      } else {
+        const stage = getAgeStageLabel(age);
+        hintEl.dataset.tone = "";
+        hintEl.textContent = `計算年齡：${age} 歲${stage ? `（${stage}）` : ""}`;
+      }
+    }
+
+    if (BOOKING_RULES.enforceAgeFilter && age !== null) {
+      populateCourseSelectForAge(age);
+    }
+  }
+
+  function populateCourseSelectForAge(age) {
+    const courseSelect = document.getElementById("course");
+    if (!courseSelect) return;
+    const prev = courseSelect.value;
+    courseSelect.innerHTML = `<option value="">請選擇課程</option>`;
+    const groups = data.courseCategories.filter((c) => c.id !== "all");
+    groups.forEach((group) => {
+      const matchingCourses = data.courses.filter((c) => {
+        if (c.category !== group.id) return false;
+        if (age !== null && BOOKING_RULES.enforceAgeFilter) {
+          if (typeof c.minAge === "number" && age < c.minAge) return false;
+          if (typeof c.maxAge === "number" && age > c.maxAge) return false;
+        }
+        return true;
+      });
+      if (matchingCourses.length === 0) return;
+      const optgroup = document.createElement("optgroup");
+      optgroup.label = group.label;
+      matchingCourses.forEach((course) => {
+        const opt = document.createElement("option");
+        opt.value = course.name;
+        opt.textContent = `${course.name}（${course.target}）`;
+        optgroup.appendChild(opt);
+      });
+      courseSelect.appendChild(optgroup);
+    });
+    if (prev && Array.from(courseSelect.options).some((o) => o.value === prev)) {
+      courseSelect.value = prev;
+    }
+  }
+
   function addDaysISO(baseISO, days) {
     const dt = new Date(`${baseISO}T00:00:00`);
     dt.setDate(dt.getDate() + days);
@@ -1243,7 +1324,13 @@
         ["地址", record.address],
         ["學生姓名", record.studentName],
         ["學生性別", record.studentGender],
-        ["出生日期", record.birthDate],
+        [
+          "出生日期",
+          (() => {
+            const age = calculateAge(record.birthDate);
+            return age !== null ? `${record.birthDate}（${age} 歲）` : record.birthDate;
+          })()
+        ],
         ["學校名稱", record.schoolName]
       ];
       summaryEl.innerHTML = rows
@@ -1292,6 +1379,10 @@
     if (!form) return;
 
     const fieldNames = [
+      "studentName",
+      "studentGender",
+      "birthDate",
+      "schoolName",
       "course",
       "teacher",
       "bookingDate",
@@ -1299,12 +1390,11 @@
       "parentName",
       "phone",
       "email",
-      "address",
-      "studentName",
-      "studentGender",
-      "birthDate",
-      "schoolName"
+      "address"
     ];
+
+    document.getElementById("birthDate")?.addEventListener("change", updateStudentAgeDisplay);
+    document.getElementById("birthDate")?.addEventListener("input", updateStudentAgeDisplay);
 
     document.getElementById("course")?.addEventListener("change", (e) => {
       populateTeacherSelect(e.target.value);
@@ -1368,12 +1458,16 @@
     });
 
     form.addEventListener("reset", () => {
-      setTimeout(clearAllErrors, 0);
+      setTimeout(() => {
+        clearAllErrors();
+        updateStudentAgeDisplay();
+      }, 0);
     });
 
     document.getElementById("newBookingBtn")?.addEventListener("click", () => {
       showBookingFormView();
-      document.getElementById("course")?.focus();
+      updateStudentAgeDisplay();
+      document.getElementById("studentName")?.focus();
     });
 
     const recordsPanel = document.getElementById("recordsPanel");

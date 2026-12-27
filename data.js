@@ -272,6 +272,15 @@ window.SITE_DATA = {
     allowedGenders: ["男", "女", "不願透露"],
     maxFutureBookingDays: 180,
     minBirthYear: 1920,
+    // 預留分齡篩選開關：待收到教室各課程完整年齡限制後，在 courses 補上 minAge / maxAge 並將此處改為 true 即可自動啟用
+    enforceAgeFilter: false,
+    ageStages: [
+      { maxAge: 2, label: "嬰幼兒" },
+      { maxAge: 5, label: "學齡前幼兒" },
+      { maxAge: 11, label: "國小學童" },
+      { maxAge: 17, label: "青少年" },
+      { maxAge: 120, label: "成人" }
+    ],
     maxLengths: {
       parentName: 40,
       studentName: 40,

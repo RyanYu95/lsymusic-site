@@ -220,10 +220,71 @@
         <div class="booking-layout">
           <div class="card booking-card">
             <form id="bookingForm" novalidate>
-              <!-- 分組 1：試聽課程與時段 -->
+              <!-- 分組 1：學生基本資料（優先填寫以便自動判斷年齡與未來分齡課程推薦） -->
               <fieldset class="form-group-block">
                 <legend class="form-legend">
                   <span class="step-num">1</span>
+                  學生基本資料
+                </legend>
+                <div class="form-grid">
+                  <div class="field">
+                    <label for="studentName">
+                      學生姓名 <span class="req">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      id="studentName"
+                      name="studentName"
+                      maxlength="40"
+                      placeholder="請輸入學生姓名"
+                      required
+                    />
+                    <span class="field-error" data-error-for="studentName"></span>
+                  </div>
+
+                  <div class="field">
+                    <label for="studentGender">
+                      學生性別 <span class="req">*</span>
+                    </label>
+                    <select id="studentGender" name="studentGender" required>
+                      <option value="">請選擇性別</option>
+                      <option value="男">男</option>
+                      <option value="女">女</option>
+                      <option value="不願透露">不願透露</option>
+                    </select>
+                    <span class="field-error" data-error-for="studentGender"></span>
+                  </div>
+
+                  <div class="field">
+                    <label for="birthDate">
+                      出生日期 <span class="req">*</span>
+                    </label>
+                    <input type="date" id="birthDate" name="birthDate" required />
+                    <span class="slot-hint" id="studentAgeHint"></span>
+                    <span class="field-error" data-error-for="birthDate"></span>
+                  </div>
+
+                  <div class="field">
+                    <label for="schoolName">
+                      學校名稱 <span class="req">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      id="schoolName"
+                      name="schoolName"
+                      maxlength="60"
+                      placeholder="例：豐原國小（未就學請填「無」）"
+                      required
+                    />
+                    <span class="field-error" data-error-for="schoolName"></span>
+                  </div>
+                </div>
+              </fieldset>
+
+              <!-- 分組 2：試聽課程與時段 -->
+              <fieldset class="form-group-block">
+                <legend class="form-legend">
+                  <span class="step-num">2</span>
                   試聽課程與時段
                 </legend>
                 <div class="form-grid">
@@ -269,10 +330,10 @@
                 </div>
               </fieldset>
 
-              <!-- 分組 2：家長聯絡資訊 -->
+              <!-- 分組 3：家長聯絡資訊 -->
               <fieldset class="form-group-block">
                 <legend class="form-legend">
-                  <span class="step-num">2</span>
+                  <span class="step-num">3</span>
                   家長聯絡資訊
                 </legend>
                 <div class="form-grid">
@@ -338,66 +399,6 @@
                       required
                     />
                     <span class="field-error" data-error-for="address"></span>
-                  </div>
-                </div>
-              </fieldset>
-
-              <!-- 分組 3：學生基本資料 -->
-              <fieldset class="form-group-block">
-                <legend class="form-legend">
-                  <span class="step-num">3</span>
-                  學生基本資料
-                </legend>
-                <div class="form-grid">
-                  <div class="field">
-                    <label for="studentName">
-                      學生姓名 <span class="req">*</span>
-                    </label>
-                    <input
-                      type="text"
-                      id="studentName"
-                      name="studentName"
-                      maxlength="40"
-                      placeholder="請輸入學生姓名"
-                      required
-                    />
-                    <span class="field-error" data-error-for="studentName"></span>
-                  </div>
-
-                  <div class="field">
-                    <label for="studentGender">
-                      學生性別 <span class="req">*</span>
-                    </label>
-                    <select id="studentGender" name="studentGender" required>
-                      <option value="">請選擇性別</option>
-                      <option value="男">男</option>
-                      <option value="女">女</option>
-                      <option value="不願透露">不願透露</option>
-                    </select>
-                    <span class="field-error" data-error-for="studentGender"></span>
-                  </div>
-
-                  <div class="field">
-                    <label for="birthDate">
-                      出生日期 <span class="req">*</span>
-                    </label>
-                    <input type="date" id="birthDate" name="birthDate" required />
-                    <span class="field-error" data-error-for="birthDate"></span>
-                  </div>
-
-                  <div class="field">
-                    <label for="schoolName">
-                      學校名稱 <span class="req">*</span>
-                    </label>
-                    <input
-                      type="text"
-                      id="schoolName"
-                      name="schoolName"
-                      maxlength="60"
-                      placeholder="例：豐原國小（未就學請填「無」）"
-                      required
-                    />
-                    <span class="field-error" data-error-for="schoolName"></span>
                   </div>
                 </div>
               </fieldset>
