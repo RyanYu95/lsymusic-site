@@ -179,10 +179,20 @@
 
     const sourceList =
       remoteTeacherSchedules.length > 0
-        ? remoteTeacherSchedules
+        ? remoteTeacherSchedules.map((rt) => {
+            const localMeta = data.teachers.find((t) => t.name === rt.name);
+            // 合併試算表課程與本機完整課程對應，確保 22 門課皆能準確篩選出老師
+            const mergedCourses = Array.from(
+              new Set([
+                ...(Array.isArray(rt.courses) ? rt.courses : []),
+                ...(localMeta && Array.isArray(localMeta.courses) ? localMeta.courses : [])
+              ])
+            );
+            return { ...rt, courses: mergedCourses };
+          })
         : data.teachers.map((t) => ({
             name: t.name,
-            courses: t.bookCourse ? [t.bookCourse] : [],
+            courses: Array.isArray(t.courses) ? t.courses : t.bookCourse ? [t.bookCourse] : [],
             weekdays: [],
             slots: []
           }));
