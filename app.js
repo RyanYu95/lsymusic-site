@@ -368,24 +368,11 @@
   }
 
   /**
-   * 依出生日期即時計算年齡，並預留「依年齡篩選適合課程」擴充點
-   * （待收到教室完整各課程年齡規範後，在 data.js 設定 minAge/maxAge 並開啟 enforceAgeFilter 即可生效）
+   * 依出生日期於背景計算年齡，供日後「依年齡篩選適合課程」使用（不直接顯示於畫面）
    */
   function updateStudentAgeDisplay() {
     const birthVal = document.getElementById("birthDate")?.value || "";
-    const hintEl = document.getElementById("studentAgeHint");
     const age = calculateAge(birthVal);
-
-    if (hintEl) {
-      if (age === null) {
-        hintEl.dataset.tone = "";
-        hintEl.textContent = "";
-      } else {
-        const stage = getAgeStageLabel(age);
-        hintEl.dataset.tone = "";
-        hintEl.textContent = `計算年齡：${age} 歲${stage ? `（${stage}）` : ""}`;
-      }
-    }
 
     if (BOOKING_RULES.enforceAgeFilter && age !== null) {
       populateCourseSelectForAge(age);
@@ -1324,13 +1311,7 @@
         ["地址", record.address],
         ["學生姓名", record.studentName],
         ["學生性別", record.studentGender],
-        [
-          "出生日期",
-          (() => {
-            const age = calculateAge(record.birthDate);
-            return age !== null ? `${record.birthDate}（${age} 歲）` : record.birthDate;
-          })()
-        ],
+        ["出生日期", record.birthDate],
         ["學校名稱", record.schoolName]
       ];
       summaryEl.innerHTML = rows
